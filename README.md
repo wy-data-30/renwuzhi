@@ -1,17 +1,19 @@
 # 人物志 (RenWuZhi)
 
-个人静态深度人物传记百科网站，基于 **Astro 5 + Tailwind CSS + Fuse.js** 构建。纯静态输出、零后端依赖，专注中文长文深度阅读体验与客观史料溯源。
+> **线上访问地址（GitHub Pages）**：https://wy-data-30.github.io/renwuzhi/  
+> **GitHub 仓库地址**：https://github.com/wy-data-30/renwuzhi
+
+个人静态深度人物传记百科网站，基于 **Astro 5 + Tailwind CSS + Fuse.js** 构建。采用「现代纸质出版物 / 辞书档案风」设计语言，纯静态输出、零后端依赖，兼顾桌面端三栏学术阅读与手机端单手沉浸阅读体验。
 
 ## 一、核心特性
 
 1. **内容与代码彻底分离**：所有人物传记独立存放于 `src/content/biographies/*.md`，通过 Astro Content Collections (`src/content.config.ts`) 进行严格 Zod Schema 校验。
-2. **零失效图片策略**：默认渲染高质感「姓名首字母 + 东方印章暗纹 + 领域主题色徽章」；同时支持在 `public/avatars/` 放入本地图片并在 Frontmatter 配置可选 `avatar: "/avatars/xxx.webp"`（Schema 自动拦截易失效的外部 `http/https` 图片链接）。
-3. **纯客户端瞬时全局搜索**：构建期自动生成 `/search-index.json`，首页顶部常驻搜索框，全站支持 `Ctrl / Cmd + K` 呼出，支持按中文名、英文名、拼音及首字母（如 `sj`、`dyp`）、代表机构、标签模糊检索，回车直达详情页。
-4. **动态非空分类筛选**：完整支持 8 大预设领域枚举，首页自动统计并仅展示当前已有收录人物的分类，隐藏空分类。
-5. **仿维基深度长文阅读器**：
-   - 顶部极细阅读进度条 + 「纯白 / 护眼暖纸色 / 深色」三档配色 + 「标准 / 偏大」两档字号切换（状态持久化至 `localStorage`）。
-   - 桌面端三栏布局：左侧吸顶滚动联动目录（TOC） + 中间 `680px–720px` 黄金行宽、`1.8+` 行高正文 + 右侧百科 Infobox（含大事记垂直时间轴与自动识别站内已收录档案的关联人物内链）。
-   - 移动端自适应：右侧 Infobox 收纳至正文上方（默认折叠），目录转为右下角悬浮抽屉按钮。
+2. **现代纸质出版物视觉体系**：纯白 `#FFFFFF` / 护眼暖纸 `#F7F5F0` / 深色 `#121212` 三档纸墨配色 + 单一低饱和绛红强调色 `#8B2635`，衬线标题与 `tabular-nums` 等宽纪年排版，无冗余圆角卡片或视觉噪音。
+3. **纯客户端瞬时全局搜索**：构建期自动生成 `/renwuzhi/search-index.json`，首页常驻细线检索框，桌面端支持 `Ctrl / Cmd + K` 呼出，手机端点击顶栏检索图标直接展开全屏防缩放检索面板，支持按中文名、英文名、拼音及首字母（如 `sj`、`dyp`）、代表机构、标签模糊检索。
+4. **动态非空分类筛选**：完整支持 8 大预设领域枚举，首页仅展示当前已有收录人物的分类（手机端支持单行无滚动条横向滑动）。
+5. **跨端深度长文阅读器**：
+   - **桌面端三栏布局**：左侧吸顶滚动联动目录（TOC） + 中间 `680px–720px` 行宽、`1.82+` 行高正文 + 右侧维基百科式细线表格 Infobox（含大事记垂直年表与自动识别站内已收录档案的关联人物内链）。
+   - **手机端专项优化**：防横向溢出与全面屏安全区适配、下滑自动隐藏极简顶栏（上滑即刻恢复）、首屏一行式折叠档案栏、右下角细线「目录」按钮与底部滑出半高抽屉（统一集成章节跳转、返回顶部及配色/字号设置），并支持添加到手机主屏幕作为独立阅读器运行（PWA `manifest.webmanifest`）。
 
 ## 二、新增人物档案标准模板
 
@@ -34,7 +36,7 @@ affiliations:
     role: "具体职务与头衔"
     period: "任职时间段"
 oneLiner: "25字以内的历史定位"
-# avatar: "/avatars/custom.webp" # 可选本地头像
+# avatar: "/avatars/custom.webp" # 可选本地真实肖像路径（无肖像时自动采用纯文字辞书排版）
 relations:
   - name: "史蒂夫·乔布斯" # 若站内已有对应档案，将自动渲染为可点击站内跳转链接
     relation: "关键关系说明"
@@ -63,9 +65,9 @@ sources:
 ## 延伸阅读与公开资料
 ```
 
-## 三、常用命令与 GitHub Pages 部署
+## 三、常用命令与自动部署
 
-站点已预配置 GitHub Pages 子路径适配（`site: 'https://wy-data-30.github.io'`，`base: '/renwuzhi'`），全站路由与静态资源统一经 `src/utils/paths.ts` 中的 `withBase(path)` 生成，并通过 `.github/workflows/deploy.yml` 在推送到 `main` 分支时自动构建发布（在 GitHub 仓库 `Settings -> Pages -> Build and deployment` 中将 `Source` 设为 **GitHub Actions** 即可）。
+推送代码至 `main` 分支后，`.github/workflows/deploy.yml` 将自动构建并发布至 https://wy-data-30.github.io/renwuzhi/ 。
 
 ```bash
 # 本地开发预览（访问 http://localhost:4321/renwuzhi/）

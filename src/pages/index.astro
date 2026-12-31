@@ -34,57 +34,60 @@ const activeCategories = CATEGORIES.filter((cat) => (categoryCounts.get(cat) ?? 
   showReadingProgress={false}
   showReadingControls={true}
 >
-  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-12">
+  <div class="max-w-4xl mx-auto px-5 sm:px-6 lg:px-8 pt-7 sm:pt-14 pb-12">
     <!-- 左对齐极简出版物报头 -->
-    <header class="pb-6 border-b-2 border-paper-text">
-      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
-        <h1 class="font-serif font-bold text-3xl sm:text-4xl tracking-tight text-paper-text">
+    <header class="pb-5 sm:pb-6 border-b-2 border-paper-text">
+      <div class="flex items-baseline justify-between gap-3 flex-wrap">
+        <h1 class="font-serif font-bold text-2xl sm:text-4xl tracking-tight text-paper-text">
           人物志
         </h1>
         <span class="text-xs font-serif text-paper-faint tabular-nums">
-          现存人物档案 {sortedBiographies.length} 卷 · 涵盖 {activeCategories.length} 门类
+          现存档案 {sortedBiographies.length} 卷 · {activeCategories.length} 门类
         </span>
       </div>
-      <p class="mt-2.5 text-sm text-paper-muted font-serif leading-relaxed max-w-2xl">
+      <p class="mt-2 text-[13.5px] sm:text-sm text-paper-muted font-serif leading-relaxed max-w-2xl">
         以权威传记与公开文献为准据，客观拆解各领域代表人物的原生起点、决定性转折、方法论与历史局限。
       </p>
     </header>
 
-    <!-- 左对齐细线搜索框（直角 1px 细线，无阴影，无大圆角） -->
-    <section class="mt-6" aria-label="人物条目检索">
+    <!-- 左对齐细线搜索框（input 字号 >= 16px 防止 iOS 自动缩放） -->
+    <section class="mt-5 sm:mt-6" aria-label="人物条目检索">
       <div class="relative" id="hero-search-container">
-        <div class="flex items-center gap-3 px-3.5 py-2.5 border border-paper-border bg-paper-bg focus-within:border-paper-text transition-colors">
+        <div class="flex items-center gap-2.5 px-3.5 min-h-[46px] border border-paper-border bg-paper-bg focus-within:border-paper-text transition-colors">
           <label for="home-search-input" class="font-serif text-xs text-paper-faint shrink-0 select-none">
-            目录检索
+            检索
           </label>
           <span class="text-paper-border select-none">|</span>
           <input
             id="home-search-input"
-            type="text"
+            type="search"
+            enterkeyhint="go"
             autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
             spellcheck="false"
-            placeholder="输入中文名、英文名、拼音首字母 (如 sj / dyp)、机构或关键词，回车直达条目…"
-            class="w-full bg-transparent text-sm text-paper-text placeholder:text-paper-faint focus:outline-none"
+            placeholder="姓名、英文名、拼音首字母、机构…"
+            class="w-full min-w-0 bg-transparent text-[16px] md:text-sm text-paper-text placeholder:text-paper-faint focus:outline-none"
           />
           <button
             id="home-search-clear"
             type="button"
-            class="hidden text-xs text-paper-faint hover:text-paper-text shrink-0"
+            class="hidden min-h-[40px] px-2 text-xs font-serif text-paper-faint hover:text-paper-text active:opacity-70 shrink-0"
           >
-            清除
+            清空
           </button>
-          <kbd class="hidden sm:inline font-mono text-[11px] text-paper-faint shrink-0">
+          <kbd class="hidden md:inline font-mono text-[11px] text-paper-faint shrink-0">
             Ctrl+K
           </kbd>
         </div>
 
-        <!-- 极简细线瞬时下拉索引 -->
+        <!-- 极简细线瞬时下拉索引（每项 >= 52px 舒适触控高度） -->
         <div
           id="home-search-dropdown"
           class="hidden absolute left-0 right-0 z-30 border border-t-0 border-paper-border bg-paper-bg"
         >
           <ul id="home-search-dropdown-list" class="max-h-72 overflow-y-auto divide-y divide-paper-border"></ul>
-          <div class="px-3.5 py-1.5 bg-paper-surface border-t border-paper-border flex items-center justify-between text-[11px] text-paper-faint">
+          <div class="hidden md:flex px-3.5 py-1.5 bg-paper-surface border-t border-paper-border items-center justify-between text-[11px] text-paper-faint">
             <span class="font-mono">↑↓ 选择 · Enter 直达详情页</span>
             <span id="home-search-count" class="tabular-nums"></span>
           </div>
@@ -92,15 +95,15 @@ const activeCategories = CATEGORIES.filter((cat) => (categoryCounts.get(cat) ?? 
       </div>
     </section>
 
-    <!-- 纯文字下划线动态分类筛选栏（仅展示非空分类） -->
+    <!-- 纯文字下划线动态分类筛选栏（单行横向滑动，隐藏滚动条，严禁折成多行） -->
     <nav
-      class="mt-8 border-b border-paper-border flex items-center gap-6 overflow-x-auto"
+      class="mt-6 sm:mt-8 border-b border-paper-border flex items-center gap-6 overflow-x-auto whitespace-nowrap flex-nowrap no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0"
       aria-label="人物领域分类筛选"
     >
       <button
         type="button"
         data-filter-cat="ALL"
-        class="cat-tab shrink-0 pb-2.5 -mb-[1px] text-sm font-serif border-b-2 transition-colors"
+        class="cat-tab shrink-0 min-h-[42px] inline-flex items-center pb-2 -mb-[1px] text-sm font-serif border-b-2 transition-colors active:opacity-75"
       >
         <span>全部条目</span>
         <span class="ml-1 text-xs tabular-nums opacity-70">({sortedBiographies.length})</span>
@@ -111,7 +114,7 @@ const activeCategories = CATEGORIES.filter((cat) => (categoryCounts.get(cat) ?? 
           <button
             type="button"
             data-filter-cat={cat.name}
-            class="cat-tab shrink-0 pb-2.5 -mb-[1px] text-sm font-serif border-b-2 transition-colors"
+            class="cat-tab shrink-0 min-h-[42px] inline-flex items-center pb-2 -mb-[1px] text-sm font-serif border-b-2 transition-colors active:opacity-75"
           >
             <span>{cat.name}</span>
             <span class="ml-1 text-xs tabular-nums opacity-70">({cat.count})</span>
@@ -120,7 +123,7 @@ const activeCategories = CATEGORIES.filter((cat) => (categoryCounts.get(cat) ?? 
       }
     </nav>
 
-    <!-- 辞书条目式列表（1px 细横线分隔，彻底取代卡片网格） -->
+    <!-- 辞书条目式列表（1px 细横线分隔） -->
     <section aria-label="人物档案条目列表">
       <div id="bio-grid" class="divide-y divide-paper-border border-b border-paper-border">
         {sortedBiographies.map((entry) => <BioCard entry={entry} />)}
@@ -208,16 +211,16 @@ const activeCategories = CATEGORIES.filter((cat) => (categoryCounts.get(cat) ?? 
               <li>
                 <a
                   href="${escapeHtml(targetHref)}"
-                  class="flex items-baseline justify-between gap-4 px-3.5 py-2.5 border-l-2 transition-colors ${
+                  class="flex items-center justify-between gap-4 min-h-[54px] px-3.5 py-2.5 border-l-2 transition-colors active:bg-[var(--bg-hover)] ${
                     isSelected
-                      ? 'bg-[var(--bg-hover)] border-[var(--accent-color)]'
+                      ? 'md:bg-[var(--bg-hover)] md:border-[var(--accent-color)] border-transparent'
                       : 'border-transparent hover:bg-[var(--bg-hover)]'
                   }"
                 >
                   <div class="min-w-0 flex-1">
-                    <div class="flex items-baseline gap-2.5 flex-wrap">
+                    <div class="flex items-baseline gap-2 flex-wrap">
                       <span class="font-serif font-bold text-sm text-paper-text ${
-                        isSelected ? 'underline underline-offset-4 decoration-[var(--accent-color)]' : ''
+                        isSelected ? 'md:underline underline-offset-4 decoration-[var(--accent-color)]' : ''
                       }">${escapeHtml(item.name)}</span>
                       <span class="text-xs text-paper-muted truncate">${escapeHtml(item.enName)}</span>
                       <span class="text-xs text-paper-faint tabular-nums">${escapeHtml(item.lifespan)}</span>
@@ -225,7 +228,7 @@ const activeCategories = CATEGORIES.filter((cat) => (categoryCounts.get(cat) ?? 
                     <p class="text-xs text-paper-faint truncate mt-0.5">${escapeHtml(item.oneLiner)}</p>
                   </div>
                   <span class="text-xs font-serif text-paper-faint shrink-0">
-                    ${isSelected ? '↵ 直达' : escapeHtml(item.category)}
+                    ${escapeHtml(item.category)}
                   </span>
                 </a>
               </li>

@@ -1,53 +1,65 @@
 ---
 ---
 
-<!-- 全站 Ctrl/Cmd + K 辞书索引检索框（零圆角卡片、零阴影、零彩色徽章） -->
+<!-- 全站检索面板：移动端直接铺满全屏（16px 防自动缩放 + 48px+ 触控热区），桌面端保持居中辞书框 -->
 <div
   id="search-modal"
-  class="fixed inset-0 z-50 hidden items-start justify-center pt-[10vh] sm:pt-[13vh] px-4"
+  class="fixed inset-0 z-50 hidden items-stretch md:items-start justify-center md:pt-[13vh] md:px-4"
   role="dialog"
   aria-modal="true"
   aria-labelledby="search-modal-label"
 >
   <div
     id="search-modal-backdrop"
-    class="fixed inset-0 bg-black/40"
+    class="fixed inset-0 bg-black/40 hidden md:block"
   ></div>
 
-  <div class="relative z-10 w-full max-w-xl border border-paper-border bg-paper-bg">
-    <!-- 输入栏 -->
-    <div class="flex items-center gap-3 px-4 py-3 border-b border-paper-border">
+  <div class="relative z-10 w-full h-full md:h-auto md:max-w-xl md:border md:border-paper-border bg-paper-bg flex flex-col pt-safe pb-safe">
+    <!-- 顶部输入栏（input 严格 >= 16px 防止 iOS 自动缩放，附带一键清空与舒适关闭热区） -->
+    <div class="flex items-center gap-2 px-5 md:px-4 h-14 md:h-12 border-b border-paper-border shrink-0">
       <label id="search-modal-label" for="modal-search-input" class="font-serif text-xs text-paper-faint shrink-0 select-none">
         检索
       </label>
       <span class="text-paper-border select-none">|</span>
       <input
         id="modal-search-input"
-        type="text"
+        type="search"
+        enterkeyhint="go"
         autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
         spellcheck="false"
-        placeholder="输入姓名、英文名、拼音首字母 (如 sj / dyp)、机构或关键词…"
-        class="w-full bg-transparent text-sm text-paper-text placeholder:text-paper-faint focus:outline-none"
+        placeholder="姓名、英文名、拼音首字母、机构…"
+        class="w-full min-w-0 bg-transparent text-[16px] md:text-sm text-paper-text placeholder:text-paper-faint focus:outline-none"
       />
+      <button
+        id="modal-search-clear"
+        type="button"
+        aria-label="清空输入"
+        class="hidden shrink-0 min-h-[44px] px-2.5 text-xs font-serif text-paper-faint hover:text-paper-text active:opacity-70"
+      >
+        清空
+      </button>
       <button
         id="search-modal-close-btn"
         type="button"
-        class="shrink-0 border border-paper-border px-1.5 py-0.5 text-[11px] font-mono text-paper-faint hover:text-paper-text hover:border-paper-text transition-colors"
+        class="shrink-0 min-h-[44px] md:min-h-0 px-2 md:px-1.5 md:py-0.5 md:border md:border-paper-border text-xs md:text-[11px] font-serif md:font-mono text-paper-muted md:text-paper-faint hover:text-paper-text active:opacity-70 transition-colors"
         title="关闭 (Esc)"
       >
-        ESC
+        <span class="md:hidden">取消</span>
+        <span class="hidden md:inline">ESC</span>
       </button>
     </div>
 
-    <!-- 条目结果列表 -->
+    <!-- 条目结果列表（每项至少 56px 舒适点击热区） -->
     <ul
       id="modal-search-results"
-      class="max-h-[58vh] overflow-y-auto divide-y divide-paper-border"
+      class="flex-1 md:flex-none md:max-h-[58vh] overflow-y-auto overscroll-contain divide-y divide-paper-border"
       role="listbox"
     ></ul>
 
-    <!-- 底部索引说明 -->
-    <div class="flex items-center justify-between px-4 py-2 bg-paper-surface border-t border-paper-border text-[11px] text-paper-faint">
+    <!-- 底部索引说明（仅桌面端展示快捷键提示） -->
+    <div class="hidden md:flex items-center justify-between px-4 py-2 bg-paper-surface border-t border-paper-border text-[11px] text-paper-faint shrink-0">
       <div class="flex items-center gap-3 font-mono">
         <span>↑↓ 选择</span>
         <span>·</span>
@@ -131,6 +143,7 @@
     const modal = document.getElementById('search-modal');
     const backdrop = document.getElementById('search-modal-backdrop');
     const closeBtn = document.getElementById('search-modal-close-btn');
+    const clearBtn = document.getElementById('modal-search-clear');
     const input = document.getElementById('modal-search-input') as HTMLInputElement | null;
     const resultsList = document.getElementById('modal-search-results');
 
@@ -139,12 +152,17 @@
     let currentResults: SearchRecord[] = [];
     let activeIndex = 0;
 
+    function syncClearBtn() {
+      if (!clearBtn || !input) return;
+      clearBtn.classList.toggle('hidden', input.value.length === 0);
+    }
+
     function renderList() {
       if (!resultsList) return;
       if (currentResults.length === 0) {
         resultsList.innerHTML = `
-          <li class="px-4 py-8 text-sm text-paper-faint font-serif">
-            未检索到匹配的人物条目。
+          <li class="px-5 md:px-4 py-10 text-sm text-paper-faint font-serif">
+            未检索到匹配的人物条目，可尝试姓名、拼音首字母（如 sj / dyp）或机构名。
           </li>
         `;
         return;
@@ -160,29 +178,33 @@
               <a
                 href="${escapeHtml(targetHref)}"
                 data-idx="${idx}"
-                class="block px-4 py-3 border-l-2 transition-colors ${
+                class="flex flex-col justify-center min-h-[58px] px-5 md:px-4 py-3 border-l-2 transition-colors active:bg-[var(--bg-hover)] ${
                   isActive
-                    ? 'bg-[var(--bg-hover)] border-[var(--accent-color)]'
+                    ? 'md:bg-[var(--bg-hover)] md:border-[var(--accent-color)] border-transparent'
                     : 'border-transparent hover:bg-[var(--bg-hover)]'
                 }"
               >
                 <div class="flex items-baseline justify-between gap-3">
-                  <div class="flex items-baseline gap-2.5 flex-wrap min-w-0">
-                    <span class="font-serif font-bold text-base text-paper-text ${
-                      isActive ? 'underline underline-offset-4 decoration-[var(--accent-color)]' : ''
+                  <div class="flex items-baseline gap-2 min-w-0">
+                    <span class="font-serif font-bold text-base text-paper-text shrink-0 ${
+                      isActive ? 'md:underline underline-offset-4 decoration-[var(--accent-color)]' : ''
                     }">
                       ${escapeHtml(item.name)}
                     </span>
                     <span class="text-xs text-paper-muted truncate">${escapeHtml(item.enName)}</span>
-                    <span class="text-xs text-paper-faint tabular-nums">${escapeHtml(item.lifespan)}</span>
                   </div>
-                  <span class="text-xs text-paper-faint shrink-0 font-serif">
+                  <span class="text-xs text-paper-faint tabular-nums shrink-0">
+                    ${escapeHtml(item.lifespan)}
+                  </span>
+                </div>
+                <div class="flex items-baseline justify-between gap-3 mt-1">
+                  <p class="text-xs text-paper-muted truncate">
+                    ${escapeHtml(item.oneLiner)}
+                  </p>
+                  <span class="text-[11px] text-paper-faint shrink-0 font-serif">
                     ${escapeHtml(item.category)}
                   </span>
                 </div>
-                <p class="text-xs text-paper-muted mt-1 truncate">
-                  ${escapeHtml(item.oneLiner)}
-                </p>
               </a>
             </li>
           `;
@@ -191,6 +213,7 @@
     }
 
     async function updateResults(q: string) {
+      syncClearBtn();
       await ensureSearchIndex();
       const trimmed = q.trim();
       currentResults =
@@ -201,21 +224,23 @@
       renderList();
     }
 
-    async function openModal() {
+    function openModal() {
       modal!.classList.remove('hidden');
       modal!.classList.add('flex');
+      document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
-      await updateResults(input!.value);
-      requestAnimationFrame(() => {
-        input!.focus();
-        input!.select();
-      });
+      // 同步聚焦以兼容 iOS Safari 自动弹出软键盘
+      input!.focus();
+      syncClearBtn();
+      updateResults(input!.value);
     }
 
     function closeModal() {
       modal!.classList.add('hidden');
       modal!.classList.remove('flex');
+      document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
+      input!.blur();
     }
 
     document.querySelectorAll('[data-open-search]').forEach((btn) => {
@@ -224,6 +249,12 @@
 
     backdrop?.addEventListener('click', closeModal);
     closeBtn?.addEventListener('click', closeModal);
+
+    clearBtn?.addEventListener('click', () => {
+      input.value = '';
+      updateResults('');
+      input.focus();
+    });
 
     input.addEventListener('input', () => {
       updateResults(input.value);

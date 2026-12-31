@@ -19,8 +19,8 @@ const { entry, resolvedRelations, compactHeader = false } = Astro.props;
 const { data } = entry;
 ---
 
-<!-- 维基百科式经典细线表格结构（直角 / 1px 细线，无阴影，无渐变，无色块占位） -->
-<div class="border border-paper-border bg-paper-bg text-xs">
+<!-- 维基百科式经典细线表格结构（手机端自动转为单列键值对，避免文字挤压换行） -->
+<div class:list={[compactHeader ? 'bg-paper-bg text-xs' : 'border border-paper-border bg-paper-bg text-xs']}>
   {
     !compactHeader && (
       <div class="px-3.5 py-2.5 bg-paper-surface border-b border-paper-border">
@@ -40,7 +40,7 @@ const { data } = entry;
     )
   }
 
-  <!-- 基础信息细线表格 -->
+  <!-- 基础信息细线表格（<=768px 自动切换为单列清晰排版） -->
   <table class="wiki-infobox-table">
     <tbody>
       <tr>
@@ -58,10 +58,10 @@ const { data } = entry;
       <tr>
         <th scope="row">主要履历</th>
         <td>
-          <ul class="space-y-2">
+          <ul class="space-y-2.5">
             {
               data.affiliations.map((aff) => (
-                <li class="leading-snug">
+                <li class="leading-relaxed">
                   <div class="text-paper-text font-medium">{aff.organization}</div>
                   <div class="text-paper-muted">{aff.role}</div>
                   <div class="text-[11px] text-paper-faint tabular-nums">{aff.period}</div>
@@ -102,19 +102,19 @@ const { data } = entry;
     </ol>
   </div>
 
-  <!-- 关键关联人物（纯文本分隔，已收录人物自动生成站内链接） -->
+  <!-- 关键关联人物 -->
   <div class="px-3.5 py-2 bg-paper-surface border-y border-paper-border font-serif font-bold text-xs text-paper-text">
     关联人物
   </div>
   <ul class="divide-y divide-paper-subtle px-3.5">
     {
       resolvedRelations.map((rel) => (
-        <li class="py-2.5">
+        <li class="py-3">
           <div class="flex items-baseline justify-between gap-2">
             {rel.targetSlug ? (
               <a
                 href={withBase(`/biographies/${rel.targetSlug}/`)}
-                class="font-serif font-bold text-paper-text underline underline-offset-4 decoration-paper-border hover:text-paper-accent hover:decoration-[var(--accent-color)] transition-colors"
+                class="font-serif font-bold text-paper-text underline underline-offset-4 decoration-paper-border hover:text-paper-accent active:text-paper-accent transition-colors py-0.5"
               >
                 {rel.name}
               </a>
@@ -124,7 +124,7 @@ const { data } = entry;
             {rel.targetSlug && (
               <a
                 href={withBase(`/biographies/${rel.targetSlug}/`)}
-                class="text-[11px] font-serif text-paper-faint hover:text-paper-accent transition-colors shrink-0"
+                class="text-[11px] font-serif text-paper-faint hover:text-paper-accent active:text-paper-accent transition-colors shrink-0 py-0.5"
               >
                 参见条目 →
               </a>

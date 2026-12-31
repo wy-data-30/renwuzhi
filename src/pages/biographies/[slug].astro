@@ -75,19 +75,22 @@ const ogDescription = `${data.oneLiner} —— 收录于「人物志」深度传
   showReadingProgress={true}
   showReadingControls={true}
 >
-  <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-10 pb-16">
+  <!-- 手机端左右留白严格设为 20px (px-5)，杜绝横向溢出 -->
+  <div class="max-w-[1320px] mx-auto px-5 sm:px-6 lg:px-8 pt-5 sm:pt-10 pb-16">
     <!-- 纯文字路径导航 -->
-    <nav class="flex items-center gap-2 text-xs font-serif text-paper-faint mb-6" aria-label="面包屑">
-      <a href={withBase('/')} class="hover:text-paper-accent transition-colors">人物志</a>
-      <span>/</span>
-      <span>{data.category}</span>
-      <span>/</span>
+    <nav class="flex items-center gap-2 text-xs font-serif text-paper-faint mb-4 sm:mb-6 overflow-hidden" aria-label="面包屑">
+      <a href={withBase('/')} class="hover:text-paper-accent active:text-paper-accent transition-colors shrink-0 py-0.5">
+        人物志
+      </a>
+      <span class="shrink-0">/</span>
+      <span class="shrink-0">{data.category}</span>
+      <span class="shrink-0">/</span>
       <span class="text-paper-muted truncate">{data.name}</span>
     </nav>
 
     <!-- 桌面端古典百科三栏布局：左侧吸顶目录 (196px) + 中间正文区 (680-720px) + 右侧维基细线 Infobox (308px) -->
     <div class="xl:grid xl:grid-cols-[196px_minmax(0,1fr)_308px] xl:gap-10 items-start">
-      <!-- 左栏：吸顶纯文字目录 -->
+      <!-- 左栏：桌面端吸顶纯文字目录 -->
       <aside class="hidden xl:block sticky top-16 max-h-[calc(100vh-5rem)] overflow-y-auto pr-2">
         <div class="font-serif text-xs text-paper-faint pb-2 mb-2 border-b border-paper-border">
           章节目录
@@ -114,51 +117,43 @@ const ogDescription = `${data.oneLiner} —— 收录于「人物志」深度传
         </nav>
       </aside>
 
-      <!-- 中栏：古典辞书词条刊头 +（移动端折叠档案表）+ 680-720px 正文 + 文献出处 -->
+      <!-- 中栏：词条刊头 +（移动端极简一行折叠 Infobox）+ 正文 + 文献出处 -->
       <div class="min-w-0 flex flex-col items-center">
-        <div class="w-full" style="max-width: var(--bio-max-width);">
-          <!-- 词条刊头 -->
-          <header class="pb-5 mb-7 border-b border-paper-border">
-            <div class="text-xs font-serif text-paper-faint tabular-nums mb-2">
-              {data.category} · {data.nationality} · 全文约 {charCount.toLocaleString()} 字（约 {readingMinutes} 分钟）
+        <div class="w-full min-w-0" style="max-width: var(--bio-max-width);">
+          <!-- 词条刊头（紧凑克制，确保手机首屏直接看到标题与人物速览） -->
+          <header class="pb-4 sm:pb-5 mb-5 sm:mb-7 border-b border-paper-border">
+            <div class="text-xs font-serif text-paper-faint tabular-nums mb-1.5">
+              {data.category} · 约 {charCount.toLocaleString()} 字（{readingMinutes} 分钟）
             </div>
 
-            <div class="flex items-baseline gap-x-3 gap-y-1 flex-wrap">
-              <h1 class="font-serif font-bold text-3xl sm:text-4xl text-paper-text tracking-tight leading-tight">
-                {data.name}
-              </h1>
-              <span class="text-base text-paper-muted">
-                {data.enName}
-              </span>
-              <span class="text-sm text-paper-faint tabular-nums">
-                （{data.lifespan}）
-              </span>
+            <h1 class="font-serif font-bold text-[28px] sm:text-4xl text-paper-text tracking-tight leading-snug">
+              {data.name}
+            </h1>
+
+            <div class="mt-1 flex items-baseline gap-x-2.5 gap-y-0.5 flex-wrap text-xs sm:text-sm text-paper-muted">
+              <span class="break-words">{data.enName}</span>
+              <span class="text-paper-faint tabular-nums">（{data.lifespan}）</span>
             </div>
 
-            <p class="mt-3 text-base font-serif text-paper-muted leading-relaxed">
+            <p class="mt-2.5 text-[15px] sm:text-base font-serif text-paper-muted leading-relaxed">
               {data.oneLiner}
             </p>
 
-            <p class="mt-2.5 text-xs text-paper-faint font-serif">
+            <p class="hidden sm:block mt-2.5 text-xs text-paper-faint font-serif">
               关键词：{data.tags.join(' · ')}
             </p>
           </header>
 
-          <!-- 移动端/平板端：细线折叠人物档案表（默认折叠，无色块徽章） -->
-          <div class="xl:hidden mb-8">
+          <!-- 移动端/平板端：极克制的一行细线折叠 Infobox（默认折叠，让首屏直接进入人物速览） -->
+          <div class="xl:hidden mb-6">
             <details class="group border border-paper-border bg-paper-bg">
-              <summary class="cursor-pointer px-3.5 py-2.5 bg-paper-surface flex items-center justify-between gap-3 select-none">
-                <div class="min-w-0">
-                  <span class="font-serif font-bold text-xs text-paper-text">
-                    人物基础档案、履历与大事记年表
-                  </span>
-                  <span class="hidden sm:inline text-xs text-paper-faint ml-2 tabular-nums">
-                    （共 {data.timeline.length} 纪年）
-                  </span>
-                </div>
-                <span class="shrink-0 font-serif text-xs text-paper-muted hover:text-paper-accent">
-                  <span class="group-open:hidden">[展开]</span>
-                  <span class="hidden group-open:inline">[收起]</span>
+              <summary class="cursor-pointer px-3.5 min-h-[42px] bg-paper-surface flex items-center justify-between gap-3 select-none active:bg-[var(--bg-hover)] transition-colors">
+                <span class="font-serif text-xs text-paper-text">
+                  人物档案与大事记
+                </span>
+                <span class="shrink-0 font-serif text-xs text-paper-faint">
+                  <span class="group-open:hidden">展开 +</span>
+                  <span class="hidden group-open:inline">收起 −</span>
                 </span>
               </summary>
               <div class="border-t border-paper-border">
@@ -172,24 +167,24 @@ const ogDescription = `${data.oneLiner} —— 收录于「人物志」深度传
             <Content />
           </article>
 
-          <!-- 底部参考史料与权威文献索引 -->
+          <!-- 底部参考史料与权威文献索引（强制长链接断行，严防撑破手机宽度） -->
           <section
             id="verified-sources"
-            class="mt-14 pt-6 border-t border-paper-border"
+            class="mt-14 pt-6 border-t border-paper-border scroll-mt-20"
             aria-labelledby="sources-heading"
           >
             <h2 id="sources-heading" class="font-serif font-bold text-base text-paper-text mb-3">
               参考史料与文献索引
             </h2>
-            <ol class="space-y-2 text-xs sm:text-sm text-paper-muted list-decimal pl-5 tabular-nums">
+            <ol class="space-y-2.5 text-xs sm:text-sm text-paper-muted list-decimal pl-5 tabular-nums">
               {
                 data.sources.map((src) => (
-                  <li class="leading-relaxed">
+                  <li class="leading-relaxed break-words">
                     <a
                       href={src.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="text-paper-text underline decoration-paper-border underline-offset-4 hover:text-paper-accent hover:decoration-[var(--accent-color)] transition-colors"
+                      class="source-link py-0.5 inline-block"
                     >
                       {src.title}
                     </a>
@@ -201,44 +196,68 @@ const ogDescription = `${data.oneLiner} —— 收录于「人物志」深度传
         </div>
       </div>
 
-      <!-- 右栏：维基百科式细线表格 Infobox -->
+      <!-- 右栏：桌面端维基百科式细线表格 Infobox -->
       <aside class="hidden xl:block sticky top-16 max-h-[calc(100vh-5rem)] overflow-y-auto">
         <Infobox entry={entry} resolvedRelations={resolvedRelations} />
       </aside>
     </div>
   </div>
 
-  <!-- 移动端右下角极简纸质目录按钮与抽屉（直角 1px 细线，无阴影） -->
+  <!-- 单手拇指区工具：右下角避开安全区的克制细线无投影「目录」按钮 + 底部滑出半高抽屉 (Bottom Sheet) -->
   <div class="xl:hidden">
     <button
       id="mobile-toc-fab"
       type="button"
-      aria-label="打开章节目录"
-      class="fixed right-4 bottom-5 z-40 px-3 py-1.5 border border-paper-text bg-paper-bg text-xs font-serif text-paper-text hover:text-paper-accent hover:border-[var(--accent-color)] transition-colors"
+      aria-label="打开章节目录与阅读工具"
+      style="right: calc(1.25rem + env(safe-area-inset-right, 0px)); bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));"
+      class="fixed z-30 min-h-[38px] px-3.5 border border-paper-text bg-paper-bg text-xs font-serif text-paper-text active:bg-[var(--bg-hover)] transition-colors"
     >
       目录
     </button>
 
     <div
       id="mobile-toc-drawer"
-      class="fixed inset-0 z-50 hidden items-end justify-center"
+      class="fixed inset-0 z-50 pointer-events-none flex items-end justify-center"
       role="dialog"
       aria-modal="true"
-      aria-label="章节目录"
+      aria-hidden="true"
+      aria-label="章节目录与阅读设置"
     >
-      <div id="mobile-toc-backdrop" class="fixed inset-0 bg-black/40"></div>
-      <div class="relative z-10 w-full max-w-lg border-t border-x border-paper-border bg-paper-bg p-5 max-h-[70vh] flex flex-col">
-        <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-paper-border">
+      <!-- 微暗背景遮罩 -->
+      <div
+        id="mobile-toc-backdrop"
+        class="fixed inset-0 bg-black/40 opacity-0 transition-opacity duration-200"
+      ></div>
+
+      <!-- 底部滑出半高抽屉（含底部安全区留白、当前章节高亮、返回顶部与三档配色/字号收纳） -->
+      <div
+        id="mobile-toc-sheet"
+        style="padding-bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));"
+        class="relative z-10 w-full max-w-lg border-t border-x border-paper-border bg-paper-bg max-h-[68dvh] flex flex-col translate-y-full transition-transform duration-200 ease-out"
+      >
+        <!-- 抽屉顶栏：标题 + 返回顶部 + 关闭 -->
+        <div class="flex items-center justify-between px-5 h-12 border-b border-paper-border shrink-0">
           <span class="font-serif font-bold text-sm text-paper-text">章节目录</span>
-          <button
-            id="mobile-toc-close"
-            type="button"
-            class="text-xs font-serif text-paper-muted hover:text-paper-accent"
-          >
-            [关闭]
-          </button>
+          <div class="flex items-center gap-4">
+            <button
+              id="mobile-back-to-top"
+              type="button"
+              class="min-h-[40px] px-1 text-xs font-serif text-paper-muted hover:text-paper-accent active:text-paper-accent"
+            >
+              ↑ 返回顶部
+            </button>
+            <button
+              id="mobile-toc-close"
+              type="button"
+              class="min-h-[40px] pl-2 text-xs font-serif text-paper-muted hover:text-paper-accent active:text-paper-accent"
+            >
+              关闭
+            </button>
+          </div>
         </div>
-        <ul class="overflow-y-auto divide-y divide-paper-subtle text-sm">
+
+        <!-- 滚动章节列表 -->
+        <ul id="mobile-toc-list" class="flex-1 overflow-y-auto overscroll-contain divide-y divide-paper-subtle px-5 text-sm">
           {
             tocHeadings.map((h) => (
               <li>
@@ -247,7 +266,7 @@ const ogDescription = `${data.oneLiner} —— 收录于「人物志」深度传
                   data-toc-link={h.slug}
                   data-mobile-toc-item
                   class:list={[
-                    'block py-2 border-l-2 border-transparent transition-colors text-paper-muted hover:text-paper-accent',
+                    'flex items-center min-h-[46px] py-2 border-l-2 border-transparent transition-colors text-paper-muted active:bg-[var(--bg-hover)]',
                     h.depth === 3 ? 'pl-6 text-xs' : 'pl-3 font-serif',
                   ]}
                 >
@@ -257,13 +276,79 @@ const ogDescription = `${data.oneLiner} —— 收录于「人物志」深度传
             ))
           }
         </ul>
+
+        <!-- 抽屉底部：统一收纳三档配色与两档字号，免去堆砌多个悬浮球 -->
+        <div class="px-5 pt-3 border-t border-paper-border bg-paper-surface shrink-0 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <div class="grid grid-cols-3 gap-1.5 flex-1" role="group" aria-label="抽屉内配色切换">
+              <button
+                type="button"
+                data-set-theme="light"
+                data-mobile-box-control
+                class="min-h-[36px] border border-paper-border bg-paper-bg font-serif active:opacity-80"
+              >
+                纯白
+              </button>
+              <button
+                type="button"
+                data-set-theme="sepia"
+                data-mobile-box-control
+                class="min-h-[36px] border border-paper-border bg-paper-bg font-serif active:opacity-80"
+              >
+                暖纸
+              </button>
+              <button
+                type="button"
+                data-set-theme="dark"
+                data-mobile-box-control
+                class="min-h-[36px] border border-paper-border bg-paper-bg font-serif active:opacity-80"
+              >
+                深色
+              </button>
+            </div>
+
+            <span class="text-paper-border select-none px-0.5">|</span>
+
+            <div class="grid grid-cols-2 gap-1.5 w-[112px] shrink-0" role="group" aria-label="抽屉内字号切换">
+              <button
+                type="button"
+                data-set-fontsize="normal"
+                data-mobile-box-control
+                class="min-h-[36px] border border-paper-border bg-paper-bg font-serif active:opacity-80"
+              >
+                标准
+              </button>
+              <button
+                type="button"
+                data-set-fontsize="large"
+                data-mobile-box-control
+                class="min-h-[36px] border border-paper-border bg-paper-bg font-serif active:opacity-80"
+              >
+                偏大
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 目录随滚动高亮（仅使用单一强调色细线与文字，不填充厚重色块） -->
+  <!-- 正文表格防撑破包裹、目录滚动联动高亮与半高 Bottom Sheet 交互脚本 -->
   <script>
     function initBiographyPage() {
+      // 1. 自动为正文内可能出现的 Markdown 表格包裹局部横向滚动容器，严防撑破手机视口
+      const article = document.getElementById('biography-article');
+      if (article) {
+        article.querySelectorAll('table').forEach((table) => {
+          if (table.parentElement?.classList.contains('wiki-table-scroll')) return;
+          const wrapper = document.createElement('div');
+          wrapper.className = 'wiki-table-scroll';
+          table.parentNode?.insertBefore(wrapper, table);
+          wrapper.appendChild(table);
+        });
+      }
+
+      // 2. 目录随滚动高亮
       const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
       const headingSlugs = Array.from(
         new Set(tocLinks.map((a) => a.getAttribute('data-toc-link')).filter(Boolean))
@@ -273,7 +358,10 @@ const ogDescription = `${data.oneLiner} —— 收录于「人物志」深度传
         .map((slug) => document.getElementById(slug))
         .filter((el): el is HTMLElement => el !== null);
 
+      let activeSlugCurrent = headingElements[0]?.id || '';
+
       function setActiveHeading(activeSlug: string) {
+        activeSlugCurrent = activeSlug;
         tocLinks.forEach((link) => {
           const isMatch = link.getAttribute('data-toc-link') === activeSlug;
           if (isMatch) {
@@ -290,7 +378,7 @@ const ogDescription = `${data.oneLiner} —— 收录于「人物志」深度传
 
       function onScrollSpy() {
         if (headingElements.length === 0) return;
-        const offset = 110;
+        const offset = 100;
         let currentSlug = headingElements[0].id;
 
         for (const el of headingElements) {
@@ -307,33 +395,91 @@ const ogDescription = `${data.oneLiner} —— 收录于「人物志」深度传
       window.addEventListener('scroll', onScrollSpy, { passive: true });
       onScrollSpy();
 
+      // 3. 底部滑出半高抽屉 (Bottom Sheet) 交互与底层滚动锁定
       const fab = document.getElementById('mobile-toc-fab');
       const drawer = document.getElementById('mobile-toc-drawer');
       const backdrop = document.getElementById('mobile-toc-backdrop');
+      const sheet = document.getElementById('mobile-toc-sheet');
       const closeBtn = document.getElementById('mobile-toc-close');
+      const backToTopBtn = document.getElementById('mobile-back-to-top');
+      const mobileTocList = document.getElementById('mobile-toc-list');
+
+      let isDrawerOpen = false;
 
       function openDrawer() {
-        if (!drawer) return;
-        drawer.classList.remove('hidden');
-        drawer.classList.add('flex');
+        if (!drawer || !backdrop || !sheet) return;
+        isDrawerOpen = true;
+        drawer.classList.remove('pointer-events-none');
+        drawer.setAttribute('aria-hidden', 'false');
+        document.documentElement.style.overflow = 'hidden';
         document.body.style.overflow = 'hidden';
+
+        requestAnimationFrame(() => {
+          backdrop.classList.remove('opacity-0');
+          backdrop.classList.add('opacity-100');
+          sheet.classList.remove('translate-y-full');
+          sheet.classList.add('translate-y-0');
+
+          // 将当前高亮章节滚动至抽屉可视区域中央
+          if (mobileTocList && activeSlugCurrent) {
+            const activeItem = mobileTocList.querySelector<HTMLElement>(
+              `[data-toc-link="${activeSlugCurrent}"]`
+            );
+            activeItem?.scrollIntoView({ block: 'nearest' });
+          }
+        });
       }
 
       function closeDrawer() {
-        if (!drawer) return;
-        drawer.classList.add('hidden');
-        drawer.classList.remove('flex');
+        if (!drawer || !backdrop || !sheet || !isDrawerOpen) return;
+        isDrawerOpen = false;
+        backdrop.classList.remove('opacity-100');
+        backdrop.classList.add('opacity-0');
+        sheet.classList.remove('translate-y-0');
+        sheet.classList.add('translate-y-full');
+        drawer.setAttribute('aria-hidden', 'true');
+        document.documentElement.style.overflow = '';
         document.body.style.overflow = '';
+
+        setTimeout(() => {
+          if (!isDrawerOpen) {
+            drawer.classList.add('pointer-events-none');
+          }
+        }, 200);
       }
 
       fab?.addEventListener('click', openDrawer);
       backdrop?.addEventListener('click', closeDrawer);
       closeBtn?.addEventListener('click', closeDrawer);
 
-      document.querySelectorAll('[data-mobile-toc-item]').forEach((item) => {
-        item.addEventListener('click', () => {
+      backToTopBtn?.addEventListener('click', () => {
+        closeDrawer();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      document.querySelectorAll<HTMLAnchorElement>('[data-mobile-toc-item]').forEach((item) => {
+        item.addEventListener('click', (e) => {
+          const href = item.getAttribute('href');
+          if (href && href.startsWith('#')) {
+            const targetEl = document.getElementById(href.slice(1));
+            if (targetEl) {
+              e.preventDefault();
+              closeDrawer();
+              requestAnimationFrame(() => {
+                targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                history.replaceState(null, '', href);
+              });
+              return;
+            }
+          }
           closeDrawer();
         });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isDrawerOpen) {
+          closeDrawer();
+        }
       });
     }
 

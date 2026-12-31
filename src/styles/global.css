@@ -14,7 +14,7 @@ html[data-theme='light'] {
   --bg-primary: #ffffff;
   --bg-secondary: #fafafa;
   --bg-elevated: #ffffff;
-  --bg-hover: #f6f6f6;
+  --bg-hover: #f5f5f5;
   --border-color: #e5e5e5;
   --border-subtle: #efefef;
   --border-strong: #141414;
@@ -30,7 +30,7 @@ html[data-theme='sepia'] {
   --bg-primary: #f7f5f0;
   --bg-secondary: #f1eee7;
   --bg-elevated: #f7f5f0;
-  --bg-hover: #ede9e0;
+  --bg-hover: #ebe6dc;
   --border-color: #e2ddd5;
   --border-subtle: #ebe6de;
   --border-strong: #1c1917;
@@ -46,7 +46,7 @@ html[data-theme='dark'] {
   --bg-primary: #121212;
   --bg-secondary: #171717;
   --bg-elevated: #141414;
-  --bg-hover: #1c1c1c;
+  --bg-hover: #1e1e1e;
   --border-color: #2a2a2a;
   --border-subtle: #202020;
   --border-strong: #e5e5e5;
@@ -65,7 +65,7 @@ html[data-theme='dark'] {
 :root,
 html[data-fontsize='normal'] {
   --bio-font-size: 1.0625rem; /* 17px */
-  --bio-line-height: 1.82;
+  --bio-line-height: 1.84;
   --bio-max-width: 700px;
   --bio-h2-size: 1.42rem;
   --bio-h3-size: 1.15rem;
@@ -73,41 +73,84 @@ html[data-fontsize='normal'] {
 
 html[data-fontsize='large'] {
   --bio-font-size: 1.1875rem; /* 19px */
-  --bio-line-height: 1.86;
+  --bio-line-height: 1.88;
   --bio-max-width: 720px;
-  --bio-h2-size: 1.58rem;
-  --bio-h3-size: 1.25rem;
+  --bio-h2-size: 1.56rem;
+  --bio-h3-size: 1.24rem;
+}
+
+@media (max-width: 768px) {
+  :root,
+  html[data-fontsize='normal'] {
+    --bio-font-size: 1.0625rem; /* 17px */
+    --bio-line-height: 1.85;
+    --bio-h2-size: 1.32rem;
+    --bio-h3-size: 1.12rem;
+  }
+
+  html[data-fontsize='large'] {
+    --bio-font-size: 1.1875rem; /* 19px */
+    --bio-line-height: 1.88;
+    --bio-h2-size: 1.45rem;
+    --bio-h3-size: 1.2rem;
+  }
 }
 
 /* ==========================================================================
-   出版物基础排版与等宽数字规范
+   视口防横向溢出、安全区与出版物基础排版
    ========================================================================== */
 
 html {
   scroll-behavior: smooth;
   background-color: var(--bg-primary);
   color: var(--text-primary);
+  max-width: 100%;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* 古典百科正文排版（680px–720px 行宽，1.8+ 行高） */
+/* 隐藏横向滑动筛选栏滚动条 */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* 全面屏安全区工具类 */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* 古典百科正文排版（680px–720px 行宽，1.82–1.88 行高，严防长链接撑破） */
 .wiki-prose {
   max-width: var(--bio-max-width);
+  width: 100%;
   font-size: var(--bio-font-size);
   line-height: var(--bio-line-height);
   color: var(--text-primary);
   letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
   word-break: break-word;
 }
 
@@ -115,13 +158,13 @@ body {
   font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', Georgia, serif;
   font-size: var(--bio-h2-size);
   font-weight: 700;
-  line-height: 1.38;
+  line-height: 1.4;
   color: var(--text-primary);
-  margin-top: 2.5em;
+  margin-top: 2.4em;
   margin-bottom: 0.85em;
-  padding-bottom: 0.4em;
+  padding-bottom: 0.42em;
   border-bottom: 1px solid var(--border-color);
-  scroll-margin-top: 4.75rem;
+  scroll-margin-top: 4.5rem;
 }
 
 .wiki-prose > h2:first-child {
@@ -134,16 +177,23 @@ body {
   font-weight: 600;
   line-height: 1.45;
   color: var(--text-primary);
-  margin-top: 1.8em;
+  margin-top: 1.75em;
   margin-bottom: 0.6em;
-  scroll-margin-top: 4.75rem;
+  scroll-margin-top: 4.5rem;
 }
 
 .wiki-prose p {
   margin-top: 0;
-  margin-bottom: 1.25em;
+  margin-bottom: 1.32em;
   text-align: justify;
   text-justify: inter-ideograph;
+}
+
+@media (max-width: 768px) {
+  .wiki-prose p {
+    margin-bottom: 1.38em;
+    text-align: left;
+  }
 }
 
 .wiki-prose strong {
@@ -151,16 +201,20 @@ body {
   color: var(--text-primary);
 }
 
-.wiki-prose a {
+.wiki-prose a,
+.source-link {
   color: var(--text-primary);
   text-decoration: underline;
   text-decoration-color: var(--border-color);
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
   transition: color 0.15s ease, text-decoration-color 0.15s ease;
 }
 
-.wiki-prose a:hover {
+.wiki-prose a:hover,
+.source-link:hover {
   color: var(--accent-color);
   text-decoration-color: var(--accent-color);
 }
@@ -168,23 +222,69 @@ body {
 /* 正文引用块：仅用左侧 2px 细竖线和缩进，绝不使用厚重底色块 */
 .wiki-prose blockquote {
   margin: 1.5em 0;
-  padding: 0.05em 0 0.05em 1.25em;
+  padding: 0.05em 0 0.05em 1.15em;
+  max-width: 100%;
   background: transparent;
   border-left: 2px solid var(--text-muted);
   border-radius: 0;
   color: var(--text-secondary);
   font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', Georgia, serif;
   font-size: 0.96em;
+  overflow-wrap: anywhere;
 }
 
 .wiki-prose blockquote p:last-child {
   margin-bottom: 0;
 }
 
+.wiki-prose pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-secondary);
+  font-size: 0.875em;
+}
+
+.wiki-prose code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Markdown 表格局部横向滚动容器，严防撑破视口 */
+.wiki-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 1.5em 0;
+  border: 1px solid var(--border-color);
+}
+
+.wiki-prose table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+
+.wiki-prose th,
+.wiki-prose td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.wiki-prose th {
+  background-color: var(--bg-secondary);
+  font-weight: 600;
+}
+
 .wiki-prose ul,
 .wiki-prose ol {
   margin: 0.95em 0 1.35em 0;
-  padding-left: 1.4em;
+  padding-left: 1.35em;
 }
 
 .wiki-prose ul {
@@ -196,8 +296,8 @@ body {
 }
 
 .wiki-prose li {
-  margin-bottom: 0.45em;
-  padding-left: 0.2em;
+  margin-bottom: 0.48em;
+  padding-left: 0.15em;
 }
 
 .wiki-prose li::marker {
@@ -210,7 +310,7 @@ body {
   margin: 2.2em 0;
 }
 
-/* 维基百科式经典细线表格结构 */
+/* 维基百科式经典细线表格结构（移动端自动转为单列键值对，避免挤压换行） */
 .wiki-infobox-table {
   width: 100%;
   border-collapse: collapse;
@@ -235,6 +335,40 @@ body {
   font-weight: 500;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .wiki-infobox-table,
+  .wiki-infobox-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .wiki-infobox-table tr {
+    display: block;
+    padding: 0.65rem 0.875rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .wiki-infobox-table tr:last-child {
+    border-bottom: none;
+  }
+
+  .wiki-infobox-table th {
+    display: block;
+    width: auto;
+    padding: 0 0 0.2rem 0;
+    border-bottom: none;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .wiki-infobox-table td {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border-bottom: none;
+  }
 }
 
 /* 细滚动条 */

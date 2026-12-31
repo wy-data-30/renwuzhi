@@ -38,6 +38,7 @@ const canonicalURL = new URL(
 const resolvedOgTitle = ogTitle ?? title;
 const resolvedOgDescription = ogDescription ?? description;
 const faviconHref = withBase('/favicon.svg');
+const manifestHref = withBase('/manifest.webmanifest');
 const homeHref = withBase('/');
 ---
 
@@ -45,10 +46,20 @@ const homeHref = withBase('/');
 <html lang="zh-CN" data-theme="light" data-fontsize="normal">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#ffffff" id="meta-theme-color" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- 添加到手机主屏幕 / 类原生独立阅读器元信息 -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="人物志" />
+    <link rel="manifest" href={manifestHref} />
+    <link rel="apple-touch-icon" href={faviconHref} />
+
     <link rel="canonical" href={canonicalURL} />
     <link rel="icon" type="image/svg+xml" href={faviconHref} />
 
@@ -110,25 +121,58 @@ const homeHref = withBase('/');
       )
     }
 
-    <!-- 纸质出版物风格顶部报头栏（纯色底 + 1px 细线，无毛玻璃、无装饰图标） -->
-    <header class="sticky top-0 z-40 border-b border-paper-border bg-paper-bg">
-      <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-4">
+    <!-- 纸质出版物风格顶部报头栏（手机端 <= 52px 极简单行；详情页下滑自动隐藏、上滑恢复） -->
+    <header
+      id="site-header"
+      data-autohide={showReadingProgress ? 'true' : 'false'}
+      class="sticky top-0 z-40 border-b border-paper-border bg-paper-bg pt-safe transition-transform duration-200 ease-out will-change-transform"
+    >
+      <div class="max-w-[1320px] mx-auto px-5 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-3">
         <!-- 左对齐纯文字衬线报头 -->
         <div class="flex items-baseline gap-3 min-w-0">
           <a
             href={homeHref}
-            class="font-serif font-bold text-lg tracking-wide text-paper-text hover:text-paper-accent transition-colors shrink-0"
+            class="font-serif font-bold text-lg tracking-wide text-paper-text hover:text-paper-accent active:opacity-75 transition-colors shrink-0 py-1"
           >
             人物志
           </a>
-          <span class="hidden sm:inline text-paper-border select-none">|</span>
-          <span class="hidden sm:inline font-serif text-xs text-paper-faint truncate">
+          <span class="hidden md:inline text-paper-border select-none">|</span>
+          <span class="hidden md:inline font-serif text-xs text-paper-faint truncate">
             公开传记与人物史料档案
           </span>
         </div>
 
-        <!-- 右侧纯文字阅读控制与细线检索触发器 -->
-        <div class="flex items-center gap-3 sm:gap-5 text-xs shrink-0">
+        <!-- 手机端（<= 768px）：仅保留搜索图标与外观设置入口 -->
+        <div class="flex md:hidden items-center gap-1 shrink-0 -mr-2">
+          <button
+            type="button"
+            data-open-search
+            aria-label="检索人物档案"
+            class="w-11 h-11 flex items-center justify-center text-paper-text active:bg-[var(--bg-hover)] transition-colors"
+          >
+            <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </button>
+
+          {
+            showReadingControls && (
+              <button
+                id="mobile-appearance-toggle"
+                type="button"
+                aria-label="阅读外观与字号设置"
+                aria-expanded="false"
+                aria-controls="mobile-appearance-panel"
+                class="h-11 px-3 flex items-center justify-center font-serif text-sm text-paper-text active:bg-[var(--bg-hover)] transition-colors"
+              >
+                Aa
+              </button>
+            )
+          }
+        </div>
+
+        <!-- 桌面端（> 768px）：保持原有行内纯文字检索与阅读控制 -->
+        <div class="hidden md:flex items-center gap-5 text-xs shrink-0">
           <button
             type="button"
             data-open-search
@@ -136,13 +180,12 @@ const homeHref = withBase('/');
             title="全局检索 (Ctrl/Cmd + K)"
           >
             <span>检索</span>
-            <kbd class="hidden sm:inline font-mono text-[10px] text-paper-faint">⌘K</kbd>
+            <kbd class="font-mono text-[10px] text-paper-faint">⌘K</kbd>
           </button>
 
           {
             showReadingControls && (
-              <div class="flex items-center gap-3 sm:gap-4">
-                <!-- 三档纸墨切换：纯白 / 暖纸 / 深色 -->
+              <div class="flex items-center gap-4">
                 <div class="flex items-center gap-1.5" role="group" aria-label="阅读配色切换">
                   <button
                     type="button"
@@ -172,11 +215,10 @@ const homeHref = withBase('/');
                   </button>
                 </div>
 
-                <!-- 两档字号切换：标准 / 偏大 -->
                 {
                   showReadingProgress && (
                     <>
-                      <span class="text-paper-border select-none hidden sm:inline">|</span>
+                      <span class="text-paper-border select-none">|</span>
                       <div class="flex items-center gap-1.5" role="group" aria-label="正文字号切换">
                         <button
                           type="button"
@@ -204,19 +246,81 @@ const homeHref = withBase('/');
           }
         </div>
       </div>
+
+      <!-- 手机端顶栏外观轻菜单（点击 Aa 展开，舒适触控热区） -->
+      {
+        showReadingControls && (
+          <div
+            id="mobile-appearance-panel"
+            class="hidden md:hidden border-t border-paper-border bg-paper-surface px-5 py-3.5 text-xs"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-serif text-paper-faint shrink-0">纸面配色</span>
+              <div class="grid grid-cols-3 gap-2 flex-1 max-w-[240px]" role="group" aria-label="手机端阅读配色切换">
+                <button
+                  type="button"
+                  data-set-theme="light"
+                  data-mobile-box-control
+                  class="min-h-[38px] border border-paper-border bg-paper-bg font-serif transition-colors active:opacity-80"
+                >
+                  纯白
+                </button>
+                <button
+                  type="button"
+                  data-set-theme="sepia"
+                  data-mobile-box-control
+                  class="min-h-[38px] border border-paper-border bg-paper-bg font-serif transition-colors active:opacity-80"
+                >
+                  暖纸
+                </button>
+                <button
+                  type="button"
+                  data-set-theme="dark"
+                  data-mobile-box-control
+                  class="min-h-[38px] border border-paper-border bg-paper-bg font-serif transition-colors active:opacity-80"
+                >
+                  深色
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 mt-2.5">
+              <span class="font-serif text-paper-faint shrink-0">正文字号</span>
+              <div class="grid grid-cols-2 gap-2 flex-1 max-w-[240px]" role="group" aria-label="手机端正文字号切换">
+                <button
+                  type="button"
+                  data-set-fontsize="normal"
+                  data-mobile-box-control
+                  class="min-h-[38px] border border-paper-border bg-paper-bg font-serif transition-colors active:opacity-80"
+                >
+                  标准
+                </button>
+                <button
+                  type="button"
+                  data-set-fontsize="large"
+                  data-mobile-box-control
+                  class="min-h-[38px] border border-paper-border bg-paper-bg font-serif transition-colors active:opacity-80"
+                >
+                  偏大
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      }
     </header>
 
     <main class="flex-1">
       <slot />
     </main>
 
-    <!-- 出版物版权页脚（Colophon） -->
-    <footer class="border-t border-paper-border mt-20 py-7 text-xs text-paper-faint">
-      <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-        <p class="font-serif">
+    <!-- 出版物版权页脚（适配底部全面屏安全区） -->
+    <footer class="border-t border-paper-border mt-16 sm:mt-20 pt-7 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] text-xs text-paper-faint">
+      <div class="max-w-[1320px] mx-auto px-5 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <p class="font-serif leading-relaxed">
           人物志 · 以公开史料与权威文献为准绳，客观记录时代人物的成败与局限。
         </p>
-        <p class="font-mono text-[11px] tabular-nums">
+        <p class="hidden md:block font-mono text-[11px] tabular-nums">
           按 Ctrl / ⌘ + K 呼出全站索引
         </p>
       </div>
@@ -224,7 +328,7 @@ const homeHref = withBase('/');
 
     <SearchModal />
 
-    <!-- 阅读主题、theme-color、字号持久化与顶部 2px 进度条脚本 -->
+    <!-- 阅读主题、字号持久化、手机端轻菜单、顶栏滚动自动隐藏与 2px 进度条脚本 -->
     <script is:inline>
       (function () {
         var themeColors = {
@@ -243,27 +347,45 @@ const homeHref = withBase('/');
 
           document.querySelectorAll('[data-set-theme]').forEach(function (btn) {
             var val = btn.getAttribute('data-set-theme');
+            var isBox = btn.hasAttribute('data-mobile-box-control');
             if (val === currentTheme) {
-              btn.style.color = 'var(--text-primary)';
+              btn.style.color = isBox ? 'var(--accent-color)' : 'var(--text-primary)';
               btn.style.fontWeight = '600';
-              btn.style.borderBottomColor = 'var(--accent-color)';
+              if (isBox) {
+                btn.style.borderColor = 'var(--accent-color)';
+              } else {
+                btn.style.borderBottomColor = 'var(--accent-color)';
+              }
             } else {
               btn.style.color = 'var(--text-muted)';
               btn.style.fontWeight = '400';
-              btn.style.borderBottomColor = 'transparent';
+              if (isBox) {
+                btn.style.borderColor = 'var(--border-color)';
+              } else {
+                btn.style.borderBottomColor = 'transparent';
+              }
             }
           });
 
           document.querySelectorAll('[data-set-fontsize]').forEach(function (btn) {
             var val = btn.getAttribute('data-set-fontsize');
+            var isBox = btn.hasAttribute('data-mobile-box-control');
             if (val === currentSize) {
-              btn.style.color = 'var(--text-primary)';
+              btn.style.color = isBox ? 'var(--accent-color)' : 'var(--text-primary)';
               btn.style.fontWeight = '600';
-              btn.style.borderBottomColor = 'var(--accent-color)';
+              if (isBox) {
+                btn.style.borderColor = 'var(--accent-color)';
+              } else {
+                btn.style.borderBottomColor = 'var(--accent-color)';
+              }
             } else {
               btn.style.color = 'var(--text-muted)';
               btn.style.fontWeight = '400';
-              btn.style.borderBottomColor = 'transparent';
+              if (isBox) {
+                btn.style.borderColor = 'var(--border-color)';
+              } else {
+                btn.style.borderBottomColor = 'transparent';
+              }
             }
           });
         }
@@ -294,6 +416,72 @@ const homeHref = withBase('/');
 
         syncControlStates();
 
+        // 手机端顶栏 Aa 外观轻菜单开关
+        var appearanceToggle = document.getElementById('mobile-appearance-toggle');
+        var appearancePanel = document.getElementById('mobile-appearance-panel');
+        var headerEl = document.getElementById('site-header');
+
+        function closeAppearancePanel() {
+          if (!appearancePanel || !appearanceToggle) return;
+          appearancePanel.classList.add('hidden');
+          appearanceToggle.setAttribute('aria-expanded', 'false');
+        }
+
+        if (appearanceToggle && appearancePanel) {
+          appearanceToggle.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var isHidden = appearancePanel.classList.contains('hidden');
+            if (isHidden) {
+              appearancePanel.classList.remove('hidden');
+              appearanceToggle.setAttribute('aria-expanded', 'true');
+            } else {
+              closeAppearancePanel();
+            }
+          });
+
+          document.addEventListener('click', function (e) {
+            if (
+              !appearancePanel.classList.contains('hidden') &&
+              headerEl &&
+              !headerEl.contains(e.target)
+            ) {
+              closeAppearancePanel();
+            }
+          });
+        }
+
+        // 详情页向下阅读自动隐藏顶栏，向上轻滑立即恢复
+        if (headerEl && headerEl.getAttribute('data-autohide') === 'true') {
+          var lastScrollY = window.scrollY || 0;
+          var headerHidden = false;
+
+          window.addEventListener(
+            'scroll',
+            function () {
+              var currentY = Math.max(0, window.scrollY || 0);
+              var delta = currentY - lastScrollY;
+
+              if (currentY <= 56) {
+                if (headerHidden) {
+                  headerEl.style.transform = 'translateY(0)';
+                  headerHidden = false;
+                }
+              } else if (delta > 10 && !headerHidden) {
+                headerEl.style.transform = 'translateY(-100%)';
+                headerHidden = true;
+                closeAppearancePanel();
+              } else if (delta < -8 && headerHidden) {
+                headerEl.style.transform = 'translateY(0)';
+                headerHidden = false;
+              }
+
+              lastScrollY = currentY;
+            },
+            { passive: true }
+          );
+        }
+
+        // 顶部 2px 阅读进度条
         var progressBar = document.getElementById('reading-progress-bar');
         if (progressBar) {
           function updateProgress() {

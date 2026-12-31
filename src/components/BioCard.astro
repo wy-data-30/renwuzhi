@@ -18,15 +18,41 @@ const secondaryAff = data.affiliations[1];
   data-bio-card
   data-slug={entry.id}
   data-category={data.category}
-  class="group block py-5 px-3 -mx-3 transition-colors hover:bg-[var(--bg-hover)]"
+  class="group block py-4 md:py-5 px-3 -mx-3 transition-colors hover:bg-[var(--bg-hover)] active:bg-[var(--bg-hover)]"
 >
-  <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 sm:gap-8">
-    <!-- 左侧主体：若有本地真实肖像则展示，无肖像则纯文字排版（绝无色块占位） -->
+  <!-- 手机端（< md）：垂直清晰三层结构（姓名与生卒一行 -> 一句话定位 -> 领域与标签收底） -->
+  <div class="md:hidden">
+    <div class="flex items-baseline justify-between gap-3">
+      <div class="flex items-baseline gap-2 min-w-0">
+        <h2 class="font-serif font-bold text-[19px] text-paper-text shrink-0 leading-snug">
+          {data.name}
+        </h2>
+        <span class="text-xs text-paper-muted truncate">
+          {data.enName}
+        </span>
+      </div>
+      <span class="text-xs text-paper-faint tabular-nums shrink-0">
+        {data.lifespan}
+      </span>
+    </div>
+
+    <p class="mt-1.5 text-[15px] font-serif text-paper-text/90 leading-relaxed">
+      {data.oneLiner}
+    </p>
+
+    <div class="mt-2 text-xs text-paper-faint leading-relaxed">
+      <span class="font-serif text-paper-muted">{data.category}</span>
+      <span class="mx-1.5 text-paper-border">·</span>
+      <span>{data.tags.slice(0, 3).join(' · ')}</span>
+    </div>
+  </div>
+
+  <!-- 桌面端（>= md）：保留辞书左右分栏条目版面 -->
+  <div class="hidden md:flex md:items-baseline md:justify-between md:gap-8">
     <div class="flex items-start gap-4 min-w-0 flex-1">
       {data.avatar && <AvatarBadge name={data.name} avatar={data.avatar} class="w-12 h-14 mt-0.5" />}
 
       <div class="min-w-0 flex-1">
-        <!-- 姓名 + 英文名 + 生卒年（tabular-nums） -->
         <div class="flex items-baseline gap-x-3 gap-y-1 flex-wrap">
           <h2 class="font-serif font-bold text-xl text-paper-text group-hover:text-paper-accent group-hover:underline underline-offset-4 decoration-1 transition-colors">
             {data.name}
@@ -39,12 +65,10 @@ const secondaryAff = data.affiliations[1];
           </span>
         </div>
 
-        <!-- 一句话历史定位 -->
         <p class="mt-1.5 text-sm font-serif text-paper-text/90 leading-relaxed">
           {data.oneLiner}
         </p>
 
-        <!-- 代表履历摘要 -->
         <p class="mt-1 text-xs text-paper-faint tabular-nums truncate">
           {primaryAff ? `${primaryAff.organization}${primaryAff.role}` : data.nationality}
           {secondaryAff ? ` · ${secondaryAff.organization}${secondaryAff.role}` : ''}
@@ -52,8 +76,7 @@ const secondaryAff = data.affiliations[1];
       </div>
     </div>
 
-    <!-- 右置极简纯文本分类与标签（无任何彩色胶囊） -->
-    <div class="sm:text-right sm:shrink-0 sm:max-w-[230px] pt-1 sm:pt-0">
+    <div class="text-right shrink-0 max-w-[230px]">
       <div class="font-serif text-xs text-paper-muted">
         {data.category}
       </div>
