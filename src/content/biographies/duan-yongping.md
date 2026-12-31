@@ -57,8 +57,8 @@ timeline:
 sources:
   - title: "雪球网公开专栏：大道无形我有型（段永平本人实名认证长期问答档案）"
     url: "https://xueqiu.com/u/1247347556"
-  - title: "浙江大学教育基金会：段永平校友公开返校交流与捐赠档案"
-    url: "https://www.zuef.zju.edu.cn/"
+  - title: "浙江大学官网（段永平校友母校及公开返校交流背景）"
+    url: "https://www.zju.edu.cn/"
   - title: "中文维基百科：段永平生平与实业投资履历综述"
     url: "https://zh.wikipedia.org/wiki/%E6%AE%B5%E6%B0%B8%E5%B9%B3"
   - title: "English Wikipedia: Duan Yongping (Subor, BBK & 2006 Buffett Charity Lunch)"
