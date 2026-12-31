@@ -1,0 +1,327 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BioCard from '../components/BioCard.astro';
+import { CATEGORIES } from '../utils/categories';
+
+const allBiographies = await getCollection('biographies');
+
+const sortedBiographies = [...allBiographies].sort((a, b) =>
+  a.data.lifespan.localeCompare(b.data.lifespan, 'zh-CN')
+);
+
+// 动态统计非空分类（仅展示已有收录人物的分类，隐藏空分类）
+const categoryCounts = new Map<string, number>();
+for (const entry of sortedBiographies) {
+  const cat = entry.data.category;
+  categoryCounts.set(cat, (categoryCounts.get(cat) ?? 0) + 1);
+}
+
+const activeCategories = CATEGORIES.filter((cat) => (categoryCounts.get(cat) ?? 0) > 0).map(
+  (cat) => ({
+    name: cat,
+    count: categoryCounts.get(cat) ?? 0,
+  })
+);
+---
+
+<BaseLayout
+  title="人物志 - 深度人物传记静态百科"
+  description="收录并深度阅读各领域杰出人物的公开权威传记，客观呈现原生起点、关键决策、思维模型与时代局限。"
+  ogTitle="人物志 - 深度人物传记静态百科"
+  ogDescription="收录并深度阅读各领域杰出人物的公开权威传记，客观呈现原生起点、关键决策、思维模型与时代局限。"
+  ogType="website"
+  showReadingProgress={false}
+  showReadingControls={true}
+>
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-12">
+    <!-- 左对齐极简出版物报头 -->
+    <header class="pb-6 border-b-2 border-paper-text">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+        <h1 class="font-serif font-bold text-3xl sm:text-4xl tracking-tight text-paper-text">
+          人物志
+        </h1>
+        <span class="text-xs font-serif text-paper-faint tabular-nums">
+          现存人物档案 {sortedBiographies.length} 卷 · 涵盖 {activeCategories.length} 门类
+        </span>
+      </div>
+      <p class="mt-2.5 text-sm text-paper-muted font-serif leading-relaxed max-w-2xl">
+        以权威传记与公开文献为准据，客观拆解各领域代表人物的原生起点、决定性转折、方法论与历史局限。
+      </p>
+    </header>
+
+    <!-- 左对齐细线搜索框（直角 1px 细线，无阴影，无大圆角） -->
+    <section class="mt-6" aria-label="人物条目检索">
+      <div class="relative" id="hero-search-container">
+        <div class="flex items-center gap-3 px-3.5 py-2.5 border border-paper-border bg-paper-bg focus-within:border-paper-text transition-colors">
+          <label for="home-search-input" class="font-serif text-xs text-paper-faint shrink-0 select-none">
+            目录检索
+          </label>
+          <span class="text-paper-border select-none">|</span>
+          <input
+            id="home-search-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="输入中文名、英文名、拼音首字母 (如 sj / dyp)、机构或关键词，回车直达条目…"
+            class="w-full bg-transparent text-sm text-paper-text placeholder:text-paper-faint focus:outline-none"
+          />
+          <button
+            id="home-search-clear"
+            type="button"
+            class="hidden text-xs text-paper-faint hover:text-paper-text shrink-0"
+          >
+            清除
+          </button>
+          <kbd class="hidden sm:inline font-mono text-[11px] text-paper-faint shrink-0">
+            Ctrl+K
+          </kbd>
+        </div>
+
+        <!-- 极简细线瞬时下拉索引 -->
+        <div
+          id="home-search-dropdown"
+          class="hidden absolute left-0 right-0 z-30 border border-t-0 border-paper-border bg-paper-bg"
+        >
+          <ul id="home-search-dropdown-list" class="max-h-72 overflow-y-auto divide-y divide-paper-border"></ul>
+          <div class="px-3.5 py-1.5 bg-paper-surface border-t border-paper-border flex items-center justify-between text-[11px] text-paper-faint">
+            <span class="font-mono">↑↓ 选择 · Enter 直达详情页</span>
+            <span id="home-search-count" class="tabular-nums"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 纯文字下划线动态分类筛选栏（仅展示非空分类） -->
+    <nav
+      class="mt-8 border-b border-paper-border flex items-center gap-6 overflow-x-auto"
+      aria-label="人物领域分类筛选"
+    >
+      <button
+        type="button"
+        data-filter-cat="ALL"
+        class="cat-tab shrink-0 pb-2.5 -mb-[1px] text-sm font-serif border-b-2 transition-colors"
+      >
+        <span>全部条目</span>
+        <span class="ml-1 text-xs tabular-nums opacity-70">({sortedBiographies.length})</span>
+      </button>
+
+      {
+        activeCategories.map((cat) => (
+          <button
+            type="button"
+            data-filter-cat={cat.name}
+            class="cat-tab shrink-0 pb-2.5 -mb-[1px] text-sm font-serif border-b-2 transition-colors"
+          >
+            <span>{cat.name}</span>
+            <span class="ml-1 text-xs tabular-nums opacity-70">({cat.count})</span>
+          </button>
+        ))
+      }
+    </nav>
+
+    <!-- 辞书条目式列表（1px 细横线分隔，彻底取代卡片网格） -->
+    <section aria-label="人物档案条目列表">
+      <div id="bio-grid" class="divide-y divide-paper-border border-b border-paper-border">
+        {sortedBiographies.map((entry) => <BioCard entry={entry} />)}
+      </div>
+
+      <div
+        id="bio-empty-state"
+        class="hidden py-12 text-sm font-serif text-paper-faint border-b border-paper-border"
+      >
+        未检索到符合当前筛选条件的人物条目。可尝试拼音首字母（如 <code class="font-mono">sj</code>、<code class="font-mono">dyp</code>）或切换至“全部条目”。
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import { withBase } from '../utils/paths';
+
+    function initHomepageSearchAndFilter() {
+      const searchInput = document.getElementById('home-search-input') as HTMLInputElement | null;
+      const clearBtn = document.getElementById('home-search-clear');
+      const dropdown = document.getElementById('home-search-dropdown');
+      const dropdownList = document.getElementById('home-search-dropdown-list');
+      const countLabel = document.getElementById('home-search-count');
+      const container = document.getElementById('hero-search-container');
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-bio-card]'));
+      const emptyState = document.getElementById('bio-empty-state');
+      const catTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-cat]'));
+
+      if (!searchInput || !dropdown || !dropdownList) return;
+
+      let selectedCategory = 'ALL';
+      let matchedResults: any[] = [];
+      let activeDropdownIdx = 0;
+
+      function styleCategoryTabs() {
+        catTabs.forEach((tab) => {
+          const cat = tab.getAttribute('data-filter-cat');
+          const isSelected = cat === selectedCategory;
+          if (isSelected) {
+            tab.style.color = 'var(--text-primary)';
+            tab.style.fontWeight = '700';
+            tab.style.borderBottomColor = 'var(--accent-color)';
+          } else {
+            tab.style.color = 'var(--text-muted)';
+            tab.style.fontWeight = '400';
+            tab.style.borderBottomColor = 'transparent';
+          }
+        });
+      }
+
+      function escapeHtml(str: string): string {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderDropdown() {
+        const query = searchInput!.value.trim();
+        if (!query) {
+          dropdown!.classList.add('hidden');
+          return;
+        }
+
+        dropdown!.classList.remove('hidden');
+        if (countLabel) {
+          countLabel.textContent = `共 ${matchedResults.length} 条`;
+        }
+
+        if (matchedResults.length === 0) {
+          dropdownList!.innerHTML = `
+            <li class="px-3.5 py-5 text-xs font-serif text-paper-faint">
+              未找到与 “${escapeHtml(query)}” 匹配的人物条目。
+            </li>
+          `;
+          return;
+        }
+
+        dropdownList!.innerHTML = matchedResults
+          .map((item, idx) => {
+            const isSelected = idx === activeDropdownIdx;
+            const targetHref = item.url || withBase(`/biographies/${encodeURIComponent(item.slug)}/`);
+            return `
+              <li>
+                <a
+                  href="${escapeHtml(targetHref)}"
+                  class="flex items-baseline justify-between gap-4 px-3.5 py-2.5 border-l-2 transition-colors ${
+                    isSelected
+                      ? 'bg-[var(--bg-hover)] border-[var(--accent-color)]'
+                      : 'border-transparent hover:bg-[var(--bg-hover)]'
+                  }"
+                >
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-baseline gap-2.5 flex-wrap">
+                      <span class="font-serif font-bold text-sm text-paper-text ${
+                        isSelected ? 'underline underline-offset-4 decoration-[var(--accent-color)]' : ''
+                      }">${escapeHtml(item.name)}</span>
+                      <span class="text-xs text-paper-muted truncate">${escapeHtml(item.enName)}</span>
+                      <span class="text-xs text-paper-faint tabular-nums">${escapeHtml(item.lifespan)}</span>
+                    </div>
+                    <p class="text-xs text-paper-faint truncate mt-0.5">${escapeHtml(item.oneLiner)}</p>
+                  </div>
+                  <span class="text-xs font-serif text-paper-faint shrink-0">
+                    ${isSelected ? '↵ 直达' : escapeHtml(item.category)}
+                  </span>
+                </a>
+              </li>
+            `;
+          })
+          .join('');
+      }
+
+      async function applyFilters() {
+        const query = searchInput!.value.trim();
+        clearBtn?.classList.toggle('hidden', query.length === 0);
+
+        const searchFn = (window as any).__renwuzhiSearch;
+        let allowedSlugs: Set<string> | null = null;
+
+        if (query && typeof searchFn === 'function') {
+          matchedResults = await searchFn(query);
+          activeDropdownIdx = 0;
+          allowedSlugs = new Set(matchedResults.map((r: any) => r.slug));
+          renderDropdown();
+        } else {
+          matchedResults = [];
+          dropdown!.classList.add('hidden');
+        }
+
+        let visibleCount = 0;
+        cards.forEach((card) => {
+          const slug = card.getAttribute('data-slug') || '';
+          const cat = card.getAttribute('data-category') || '';
+          const matchCat = selectedCategory === 'ALL' || cat === selectedCategory;
+          const matchQuery = !allowedSlugs || allowedSlugs.has(slug);
+
+          if (matchCat && matchQuery) {
+            card.classList.remove('hidden');
+            visibleCount++;
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+
+        emptyState?.classList.toggle('hidden', visibleCount > 0);
+      }
+
+      searchInput.addEventListener('input', () => {
+        applyFilters();
+      });
+
+      searchInput.addEventListener('focus', () => {
+        if (searchInput.value.trim()) {
+          renderDropdown();
+        }
+      });
+
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' && matchedResults.length > 0) {
+          e.preventDefault();
+          activeDropdownIdx = (activeDropdownIdx + 1) % matchedResults.length;
+          renderDropdown();
+        } else if (e.key === 'ArrowUp' && matchedResults.length > 0) {
+          e.preventDefault();
+          activeDropdownIdx = (activeDropdownIdx - 1 + matchedResults.length) % matchedResults.length;
+          renderDropdown();
+        } else if (e.key === 'Enter') {
+          if (matchedResults.length > 0 && matchedResults[activeDropdownIdx]) {
+            e.preventDefault();
+            const hit = matchedResults[activeDropdownIdx];
+            window.location.href = hit.url || withBase(`/biographies/${encodeURIComponent(hit.slug)}/`);
+          }
+        } else if (e.key === 'Escape') {
+          dropdown.classList.add('hidden');
+        }
+      });
+
+      clearBtn?.addEventListener('click', () => {
+        searchInput.value = '';
+        applyFilters();
+        searchInput.focus();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (container && !container.contains(e.target as Node)) {
+          dropdown.classList.add('hidden');
+        }
+      });
+
+      catTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          selectedCategory = tab.getAttribute('data-filter-cat') || 'ALL';
+          styleCategoryTabs();
+          applyFilters();
+        });
+      });
+
+      styleCategoryTabs();
+    }
+
+    initHomepageSearchAndFilter();
+  </script>
+</BaseLayout>

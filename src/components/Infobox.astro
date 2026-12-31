@@ -1,0 +1,138 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import AvatarBadge from './AvatarBadge.astro';
+import { withBase } from '../utils/paths';
+
+interface ResolvedRelation {
+  name: string;
+  relation: string;
+  targetSlug?: string;
+}
+
+interface Props {
+  entry: CollectionEntry<'biographies'>;
+  resolvedRelations: ResolvedRelation[];
+  compactHeader?: boolean;
+}
+
+const { entry, resolvedRelations, compactHeader = false } = Astro.props;
+const { data } = entry;
+---
+
+<!-- 维基百科式经典细线表格结构（直角 / 1px 细线，无阴影，无渐变，无色块占位） -->
+<div class="border border-paper-border bg-paper-bg text-xs">
+  {
+    !compactHeader && (
+      <div class="px-3.5 py-2.5 bg-paper-surface border-b border-paper-border">
+        <div class="font-serif font-bold text-base text-paper-text leading-snug">
+          {data.name}
+        </div>
+        <div class="text-xs text-paper-muted mt-0.5">{data.enName}</div>
+      </div>
+    )
+  }
+
+  {
+    data.avatar && (
+      <div class="p-3 border-b border-paper-border flex justify-center bg-paper-bg">
+        <AvatarBadge name={data.name} avatar={data.avatar} class="w-36 h-44" />
+      </div>
+    )
+  }
+
+  <!-- 基础信息细线表格 -->
+  <table class="wiki-infobox-table">
+    <tbody>
+      <tr>
+        <th scope="row">生卒年份</th>
+        <td class="tabular-nums text-paper-text">{data.lifespan}</td>
+      </tr>
+      <tr>
+        <th scope="row">国籍 / 地区</th>
+        <td class="text-paper-text">{data.nationality}</td>
+      </tr>
+      <tr>
+        <th scope="row">所属门类</th>
+        <td class="font-serif text-paper-text">{data.category}</td>
+      </tr>
+      <tr>
+        <th scope="row">主要履历</th>
+        <td>
+          <ul class="space-y-2">
+            {
+              data.affiliations.map((aff) => (
+                <li class="leading-snug">
+                  <div class="text-paper-text font-medium">{aff.organization}</div>
+                  <div class="text-paper-muted">{aff.role}</div>
+                  <div class="text-[11px] text-paper-faint tabular-nums">{aff.period}</div>
+                </li>
+              ))
+            }
+          </ul>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 极细垂直线条大事记年表 -->
+  <div class="px-3.5 py-2 bg-paper-surface border-y border-paper-border font-serif font-bold text-xs text-paper-text flex items-center justify-between">
+    <span>大事记年表</span>
+    <span class="font-sans font-normal text-[11px] text-paper-faint tabular-nums">
+      {data.timeline.length} 纪年
+    </span>
+  </div>
+  <div class="p-3.5">
+    <ol class="relative border-l border-paper-border ml-1.5 space-y-3">
+      {
+        data.timeline.map((item) => (
+          <li class="pl-3.5 relative">
+            <span
+              class="absolute -left-[2.5px] top-[7px] w-[4px] h-[4px] bg-paper-faint"
+              aria-hidden="true"
+            />
+            <span class="font-mono font-semibold text-[11px] text-paper-text tabular-nums">
+              {item.year}
+            </span>
+            <p class="text-xs text-paper-muted leading-relaxed mt-0.5">
+              {item.event}
+            </p>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  <!-- 关键关联人物（纯文本分隔，已收录人物自动生成站内链接） -->
+  <div class="px-3.5 py-2 bg-paper-surface border-y border-paper-border font-serif font-bold text-xs text-paper-text">
+    关联人物
+  </div>
+  <ul class="divide-y divide-paper-subtle px-3.5">
+    {
+      resolvedRelations.map((rel) => (
+        <li class="py-2.5">
+          <div class="flex items-baseline justify-between gap-2">
+            {rel.targetSlug ? (
+              <a
+                href={withBase(`/biographies/${rel.targetSlug}/`)}
+                class="font-serif font-bold text-paper-text underline underline-offset-4 decoration-paper-border hover:text-paper-accent hover:decoration-[var(--accent-color)] transition-colors"
+              >
+                {rel.name}
+              </a>
+            ) : (
+              <span class="font-serif font-semibold text-paper-text">{rel.name}</span>
+            )}
+            {rel.targetSlug && (
+              <a
+                href={withBase(`/biographies/${rel.targetSlug}/`)}
+                class="text-[11px] font-serif text-paper-faint hover:text-paper-accent transition-colors shrink-0"
+              >
+                参见条目 →
+              </a>
+            )}
+          </div>
+          <p class="text-paper-muted leading-relaxed mt-1">{rel.relation}</p>
+        </li>
+      ))
+    }
+  </ul>
+</div>

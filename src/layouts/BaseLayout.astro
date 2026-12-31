@@ -1,0 +1,313 @@
+---
+import '../styles/global.css';
+import SearchModal from '../components/SearchModal.astro';
+import { withBase } from '../utils/paths';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogType?: 'website' | 'article';
+  articleSection?: string;
+  articleTags?: string[];
+  showReadingProgress?: boolean;
+  showReadingControls?: boolean;
+}
+
+const {
+  title,
+  description = '人物志 — 收录并深度阅读各领域杰出人物的公开权威传记百科',
+  ogTitle,
+  ogDescription,
+  ogType = 'website',
+  articleSection,
+  articleTags = [],
+  showReadingProgress = false,
+  showReadingControls = true,
+} = Astro.props;
+
+const normalizedPathname = Astro.url.pathname.endsWith('/')
+  ? Astro.url.pathname
+  : `${Astro.url.pathname}/`;
+const canonicalURL = new URL(
+  normalizedPathname,
+  Astro.site ?? 'https://wy-data-30.github.io'
+).toString();
+
+const resolvedOgTitle = ogTitle ?? title;
+const resolvedOgDescription = ogDescription ?? description;
+const faviconHref = withBase('/favicon.svg');
+const homeHref = withBase('/');
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-fontsize="normal">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#ffffff" id="meta-theme-color" />
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="icon" type="image/svg+xml" href={faviconHref} />
+
+    <!-- Open Graph / 社交分享元数据 -->
+    <meta property="og:site_name" content="人物志" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content={resolvedOgTitle} />
+    <meta property="og:description" content={resolvedOgDescription} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalURL} />
+    {ogType === 'article' && articleSection && (
+      <meta property="article:section" content={articleSection} />
+    )}
+    {ogType === 'article' &&
+      articleTags.map((tag) => <meta property="article:tag" content={tag} />)}
+
+    <!-- Twitter Card 元数据 -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={resolvedOgTitle} />
+    <meta name="twitter:description" content={resolvedOgDescription} />
+
+    <!-- 首屏零闪烁恢复阅读主题、theme-color 与字号偏好 (localStorage) -->
+    <script is:inline>
+      (function () {
+        var themeColors = {
+          light: '#ffffff',
+          sepia: '#f7f5f0',
+          dark: '#121212',
+        };
+        try {
+          var savedTheme = localStorage.getItem('renwuzhi-theme');
+          if (savedTheme === 'light' || savedTheme === 'sepia' || savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            var metaTheme = document.getElementById('meta-theme-color');
+            if (metaTheme) metaTheme.setAttribute('content', themeColors[savedTheme]);
+          }
+          var savedSize = localStorage.getItem('renwuzhi-fontsize');
+          if (savedSize === 'normal' || savedSize === 'large') {
+            document.documentElement.setAttribute('data-fontsize', savedSize);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+
+  <body class="font-sans antialiased selection:bg-paper-accent-soft selection:text-paper-text flex flex-col min-h-screen">
+    {
+      showReadingProgress && (
+        <div
+          class="fixed top-0 left-0 right-0 z-50 h-[2px] bg-transparent pointer-events-none"
+          aria-hidden="true"
+        >
+          <div
+            id="reading-progress-bar"
+            class="h-full w-0 transition-[width] duration-75 ease-out"
+            style="background-color: var(--accent-color);"
+          />
+        </div>
+      )
+    }
+
+    <!-- 纸质出版物风格顶部报头栏（纯色底 + 1px 细线，无毛玻璃、无装饰图标） -->
+    <header class="sticky top-0 z-40 border-b border-paper-border bg-paper-bg">
+      <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-4">
+        <!-- 左对齐纯文字衬线报头 -->
+        <div class="flex items-baseline gap-3 min-w-0">
+          <a
+            href={homeHref}
+            class="font-serif font-bold text-lg tracking-wide text-paper-text hover:text-paper-accent transition-colors shrink-0"
+          >
+            人物志
+          </a>
+          <span class="hidden sm:inline text-paper-border select-none">|</span>
+          <span class="hidden sm:inline font-serif text-xs text-paper-faint truncate">
+            公开传记与人物史料档案
+          </span>
+        </div>
+
+        <!-- 右侧纯文字阅读控制与细线检索触发器 -->
+        <div class="flex items-center gap-3 sm:gap-5 text-xs shrink-0">
+          <button
+            type="button"
+            data-open-search
+            class="flex items-center gap-2 px-2.5 py-1 border border-paper-border text-paper-faint hover:text-paper-text hover:border-paper-text transition-colors"
+            title="全局检索 (Ctrl/Cmd + K)"
+          >
+            <span>检索</span>
+            <kbd class="hidden sm:inline font-mono text-[10px] text-paper-faint">⌘K</kbd>
+          </button>
+
+          {
+            showReadingControls && (
+              <div class="flex items-center gap-3 sm:gap-4">
+                <!-- 三档纸墨切换：纯白 / 暖纸 / 深色 -->
+                <div class="flex items-center gap-1.5" role="group" aria-label="阅读配色切换">
+                  <button
+                    type="button"
+                    data-set-theme="light"
+                    class="py-0.5 border-b-2 border-transparent transition-colors hover:text-paper-text"
+                    title="纯白纸面"
+                  >
+                    纯白
+                  </button>
+                  <span class="text-paper-border select-none">/</span>
+                  <button
+                    type="button"
+                    data-set-theme="sepia"
+                    class="py-0.5 border-b-2 border-transparent transition-colors hover:text-paper-text"
+                    title="护眼暖纸色"
+                  >
+                    暖纸
+                  </button>
+                  <span class="text-paper-border select-none">/</span>
+                  <button
+                    type="button"
+                    data-set-theme="dark"
+                    class="py-0.5 border-b-2 border-transparent transition-colors hover:text-paper-text"
+                    title="深色模式"
+                  >
+                    深色
+                  </button>
+                </div>
+
+                <!-- 两档字号切换：标准 / 偏大 -->
+                {
+                  showReadingProgress && (
+                    <>
+                      <span class="text-paper-border select-none hidden sm:inline">|</span>
+                      <div class="flex items-center gap-1.5" role="group" aria-label="正文字号切换">
+                        <button
+                          type="button"
+                          data-set-fontsize="normal"
+                          class="py-0.5 border-b-2 border-transparent transition-colors hover:text-paper-text"
+                          title="标准字号"
+                        >
+                          标准
+                        </button>
+                        <span class="text-paper-border select-none">/</span>
+                        <button
+                          type="button"
+                          data-set-fontsize="large"
+                          class="py-0.5 border-b-2 border-transparent transition-colors hover:text-paper-text"
+                          title="偏大字号"
+                        >
+                          偏大
+                        </button>
+                      </div>
+                    </>
+                  )
+                }
+              </div>
+            )
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <!-- 出版物版权页脚（Colophon） -->
+    <footer class="border-t border-paper-border mt-20 py-7 text-xs text-paper-faint">
+      <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <p class="font-serif">
+          人物志 · 以公开史料与权威文献为准绳，客观记录时代人物的成败与局限。
+        </p>
+        <p class="font-mono text-[11px] tabular-nums">
+          按 Ctrl / ⌘ + K 呼出全站索引
+        </p>
+      </div>
+    </footer>
+
+    <SearchModal />
+
+    <!-- 阅读主题、theme-color、字号持久化与顶部 2px 进度条脚本 -->
+    <script is:inline>
+      (function () {
+        var themeColors = {
+          light: '#ffffff',
+          sepia: '#f7f5f0',
+          dark: '#121212',
+        };
+
+        function syncControlStates() {
+          var currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+          var currentSize = document.documentElement.getAttribute('data-fontsize') || 'normal';
+          var metaTheme = document.getElementById('meta-theme-color');
+          if (metaTheme && themeColors[currentTheme]) {
+            metaTheme.setAttribute('content', themeColors[currentTheme]);
+          }
+
+          document.querySelectorAll('[data-set-theme]').forEach(function (btn) {
+            var val = btn.getAttribute('data-set-theme');
+            if (val === currentTheme) {
+              btn.style.color = 'var(--text-primary)';
+              btn.style.fontWeight = '600';
+              btn.style.borderBottomColor = 'var(--accent-color)';
+            } else {
+              btn.style.color = 'var(--text-muted)';
+              btn.style.fontWeight = '400';
+              btn.style.borderBottomColor = 'transparent';
+            }
+          });
+
+          document.querySelectorAll('[data-set-fontsize]').forEach(function (btn) {
+            var val = btn.getAttribute('data-set-fontsize');
+            if (val === currentSize) {
+              btn.style.color = 'var(--text-primary)';
+              btn.style.fontWeight = '600';
+              btn.style.borderBottomColor = 'var(--accent-color)';
+            } else {
+              btn.style.color = 'var(--text-muted)';
+              btn.style.fontWeight = '400';
+              btn.style.borderBottomColor = 'transparent';
+            }
+          });
+        }
+
+        document.querySelectorAll('[data-set-theme]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var nextTheme = btn.getAttribute('data-set-theme');
+            if (!nextTheme) return;
+            document.documentElement.setAttribute('data-theme', nextTheme);
+            try {
+              localStorage.setItem('renwuzhi-theme', nextTheme);
+            } catch (e) {}
+            syncControlStates();
+          });
+        });
+
+        document.querySelectorAll('[data-set-fontsize]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var nextSize = btn.getAttribute('data-set-fontsize');
+            if (!nextSize) return;
+            document.documentElement.setAttribute('data-fontsize', nextSize);
+            try {
+              localStorage.setItem('renwuzhi-fontsize', nextSize);
+            } catch (e) {}
+            syncControlStates();
+          });
+        });
+
+        syncControlStates();
+
+        var progressBar = document.getElementById('reading-progress-bar');
+        if (progressBar) {
+          function updateProgress() {
+            var docEl = document.documentElement;
+            var scrollTop = window.scrollY || docEl.scrollTop;
+            var scrollHeight = docEl.scrollHeight - docEl.clientHeight;
+            var pct = scrollHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / scrollHeight) * 100)) : 0;
+            progressBar.style.width = pct.toFixed(2) + '%';
+          }
+          window.addEventListener('scroll', updateProgress, { passive: true });
+          window.addEventListener('resize', updateProgress, { passive: true });
+          updateProgress();
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,274 @@
+---
+---
+
+<!-- 全站 Ctrl/Cmd + K 辞书索引检索框（零圆角卡片、零阴影、零彩色徽章） -->
+<div
+  id="search-modal"
+  class="fixed inset-0 z-50 hidden items-start justify-center pt-[10vh] sm:pt-[13vh] px-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="search-modal-label"
+>
+  <div
+    id="search-modal-backdrop"
+    class="fixed inset-0 bg-black/40"
+  ></div>
+
+  <div class="relative z-10 w-full max-w-xl border border-paper-border bg-paper-bg">
+    <!-- 输入栏 -->
+    <div class="flex items-center gap-3 px-4 py-3 border-b border-paper-border">
+      <label id="search-modal-label" for="modal-search-input" class="font-serif text-xs text-paper-faint shrink-0 select-none">
+        检索
+      </label>
+      <span class="text-paper-border select-none">|</span>
+      <input
+        id="modal-search-input"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="输入姓名、英文名、拼音首字母 (如 sj / dyp)、机构或关键词…"
+        class="w-full bg-transparent text-sm text-paper-text placeholder:text-paper-faint focus:outline-none"
+      />
+      <button
+        id="search-modal-close-btn"
+        type="button"
+        class="shrink-0 border border-paper-border px-1.5 py-0.5 text-[11px] font-mono text-paper-faint hover:text-paper-text hover:border-paper-text transition-colors"
+        title="关闭 (Esc)"
+      >
+        ESC
+      </button>
+    </div>
+
+    <!-- 条目结果列表 -->
+    <ul
+      id="modal-search-results"
+      class="max-h-[58vh] overflow-y-auto divide-y divide-paper-border"
+      role="listbox"
+    ></ul>
+
+    <!-- 底部索引说明 -->
+    <div class="flex items-center justify-between px-4 py-2 bg-paper-surface border-t border-paper-border text-[11px] text-paper-faint">
+      <div class="flex items-center gap-3 font-mono">
+        <span>↑↓ 选择</span>
+        <span>·</span>
+        <span>Enter 直达条目</span>
+      </div>
+      <span class="font-serif">人物志索引</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import Fuse from 'fuse.js';
+  import { withBase } from '../utils/paths';
+
+  export interface SearchRecord {
+    slug: string;
+    url: string;
+    name: string;
+    enName: string;
+    pinyin: string;
+    lifespan: string;
+    category: string;
+    avatar?: string;
+    oneLiner: string;
+    tags: string[];
+    affiliations: string[];
+    primaryRole: string;
+  }
+
+  let fuseInstance: Fuse<SearchRecord> | null = null;
+  let allRecords: SearchRecord[] = [];
+  let loadingPromise: Promise<void> | null = null;
+
+  async function ensureSearchIndex(): Promise<void> {
+    if (fuseInstance) return;
+    if (loadingPromise) return loadingPromise;
+
+    loadingPromise = fetch(withBase('/search-index.json'))
+      .then((res) => res.json())
+      .then((data: SearchRecord[]) => {
+        allRecords = data;
+        fuseInstance = new Fuse(data, {
+          keys: [
+            { name: 'name', weight: 2.5 },
+            { name: 'enName', weight: 2.2 },
+            { name: 'pinyin', weight: 2.2 },
+            { name: 'affiliations', weight: 1.5 },
+            { name: 'tags', weight: 1.4 },
+            { name: 'category', weight: 1.0 },
+            { name: 'oneLiner', weight: 0.8 },
+          ],
+          threshold: 0.34,
+          ignoreLocation: true,
+          includeScore: true,
+        });
+      })
+      .catch((err) => {
+        console.error('加载检索索引失败:', err);
+      });
+
+    return loadingPromise;
+  }
+
+  (window as any).__renwuzhiSearch = async (query: string): Promise<SearchRecord[]> => {
+    await ensureSearchIndex();
+    const trimmed = query.trim();
+    if (!trimmed) return allRecords;
+    if (!fuseInstance) return [];
+    return fuseInstance.search(trimmed).map((r) => r.item);
+  };
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function setupModal() {
+    const modal = document.getElementById('search-modal');
+    const backdrop = document.getElementById('search-modal-backdrop');
+    const closeBtn = document.getElementById('search-modal-close-btn');
+    const input = document.getElementById('modal-search-input') as HTMLInputElement | null;
+    const resultsList = document.getElementById('modal-search-results');
+
+    if (!modal || !input || !resultsList) return;
+
+    let currentResults: SearchRecord[] = [];
+    let activeIndex = 0;
+
+    function renderList() {
+      if (!resultsList) return;
+      if (currentResults.length === 0) {
+        resultsList.innerHTML = `
+          <li class="px-4 py-8 text-sm text-paper-faint font-serif">
+            未检索到匹配的人物条目。
+          </li>
+        `;
+        return;
+      }
+
+      resultsList.innerHTML = currentResults
+        .map((item, idx) => {
+          const isActive = idx === activeIndex;
+          const targetHref = item.url || withBase(`/biographies/${encodeURIComponent(item.slug)}/`);
+
+          return `
+            <li role="option" aria-selected="${isActive}">
+              <a
+                href="${escapeHtml(targetHref)}"
+                data-idx="${idx}"
+                class="block px-4 py-3 border-l-2 transition-colors ${
+                  isActive
+                    ? 'bg-[var(--bg-hover)] border-[var(--accent-color)]'
+                    : 'border-transparent hover:bg-[var(--bg-hover)]'
+                }"
+              >
+                <div class="flex items-baseline justify-between gap-3">
+                  <div class="flex items-baseline gap-2.5 flex-wrap min-w-0">
+                    <span class="font-serif font-bold text-base text-paper-text ${
+                      isActive ? 'underline underline-offset-4 decoration-[var(--accent-color)]' : ''
+                    }">
+                      ${escapeHtml(item.name)}
+                    </span>
+                    <span class="text-xs text-paper-muted truncate">${escapeHtml(item.enName)}</span>
+                    <span class="text-xs text-paper-faint tabular-nums">${escapeHtml(item.lifespan)}</span>
+                  </div>
+                  <span class="text-xs text-paper-faint shrink-0 font-serif">
+                    ${escapeHtml(item.category)}
+                  </span>
+                </div>
+                <p class="text-xs text-paper-muted mt-1 truncate">
+                  ${escapeHtml(item.oneLiner)}
+                </p>
+              </a>
+            </li>
+          `;
+        })
+        .join('');
+    }
+
+    async function updateResults(q: string) {
+      await ensureSearchIndex();
+      const trimmed = q.trim();
+      currentResults =
+        trimmed && fuseInstance
+          ? fuseInstance.search(trimmed).map((r) => r.item)
+          : allRecords;
+      activeIndex = 0;
+      renderList();
+    }
+
+    async function openModal() {
+      modal!.classList.remove('hidden');
+      modal!.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      await updateResults(input!.value);
+      requestAnimationFrame(() => {
+        input!.focus();
+        input!.select();
+      });
+    }
+
+    function closeModal() {
+      modal!.classList.add('hidden');
+      modal!.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll('[data-open-search]').forEach((btn) => {
+      btn.addEventListener('click', () => openModal());
+    });
+
+    backdrop?.addEventListener('click', closeModal);
+    closeBtn?.addEventListener('click', closeModal);
+
+    input.addEventListener('input', () => {
+      updateResults(input.value);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (currentResults.length > 0) {
+          activeIndex = (activeIndex + 1) % currentResults.length;
+          renderList();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (currentResults.length > 0) {
+          activeIndex = (activeIndex - 1 + currentResults.length) % currentResults.length;
+          renderList();
+        }
+      } else if (e.key === 'Enter') {
+        if (currentResults.length > 0 && currentResults[activeIndex]) {
+          e.preventDefault();
+          const hit = currentResults[activeIndex];
+          window.location.href = hit.url || withBase(`/biographies/${encodeURIComponent(hit.slug)}/`);
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (modal.classList.contains('hidden')) {
+          openModal();
+        } else {
+          closeModal();
+        }
+      } else if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+
+    ensureSearchIndex();
+  }
+
+  setupModal();
+</script>

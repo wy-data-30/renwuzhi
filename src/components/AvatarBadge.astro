@@ -1,0 +1,24 @@
+---
+import { withBase } from '../utils/paths';
+
+interface Props {
+  name: string;
+  avatar?: string;
+  class?: string;
+}
+
+const { name, avatar, class: className = 'w-24 h-28' } = Astro.props;
+---
+
+{
+  avatar && (
+    <figure class:list={['shrink-0 border border-paper-border overflow-hidden bg-paper-surface', className]}>
+      <img
+        src={withBase(avatar)}
+        alt={`${name} 肖像`}
+        loading="lazy"
+        class="w-full h-full object-cover grayscale-[15%]"
+      />
+    </figure>
+  )
+}

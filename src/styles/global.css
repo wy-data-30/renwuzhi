@@ -1,0 +1,259 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   现代纸质出版物 / 辞书档案风配色系统（严格克制，全站仅单一低饱和绛红强调色）
+   - 纯白模式 (light): #FFFFFF 底 / #141414 字 / #E5E5E5 线
+   - 暖纸模式 (sepia): #F7F5F0 底 / #1C1917 字 / #E2DDD5 线
+   - 深色模式 (dark) : #121212 底 / #E5E5E5 字 / #2A2A2A 线
+   ========================================================================== */
+
+:root,
+html[data-theme='light'] {
+  --bg-primary: #ffffff;
+  --bg-secondary: #fafafa;
+  --bg-elevated: #ffffff;
+  --bg-hover: #f6f6f6;
+  --border-color: #e5e5e5;
+  --border-subtle: #efefef;
+  --border-strong: #141414;
+  --text-primary: #141414;
+  --text-secondary: #404040;
+  --text-muted: #737373;
+  --accent-color: #8b2635;
+  --accent-soft: rgba(139, 38, 53, 0.06);
+  color-scheme: light;
+}
+
+html[data-theme='sepia'] {
+  --bg-primary: #f7f5f0;
+  --bg-secondary: #f1eee7;
+  --bg-elevated: #f7f5f0;
+  --bg-hover: #ede9e0;
+  --border-color: #e2ddd5;
+  --border-subtle: #ebe6de;
+  --border-strong: #1c1917;
+  --text-primary: #1c1917;
+  --text-secondary: #44403c;
+  --text-muted: #78716c;
+  --accent-color: #8b2635;
+  --accent-soft: rgba(139, 38, 53, 0.07);
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  --bg-primary: #121212;
+  --bg-secondary: #171717;
+  --bg-elevated: #141414;
+  --bg-hover: #1c1c1c;
+  --border-color: #2a2a2a;
+  --border-subtle: #202020;
+  --border-strong: #e5e5e5;
+  --text-primary: #e5e5e5;
+  --text-secondary: #b0b0b0;
+  --text-muted: #787878;
+  --accent-color: #c25968;
+  --accent-soft: rgba(194, 89, 104, 0.1);
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   两档阅读字号：标准 (normal) / 偏大 (large)
+   ========================================================================== */
+
+:root,
+html[data-fontsize='normal'] {
+  --bio-font-size: 1.0625rem; /* 17px */
+  --bio-line-height: 1.82;
+  --bio-max-width: 700px;
+  --bio-h2-size: 1.42rem;
+  --bio-h3-size: 1.15rem;
+}
+
+html[data-fontsize='large'] {
+  --bio-font-size: 1.1875rem; /* 19px */
+  --bio-line-height: 1.86;
+  --bio-max-width: 720px;
+  --bio-h2-size: 1.58rem;
+  --bio-h3-size: 1.25rem;
+}
+
+/* ==========================================================================
+   出版物基础排版与等宽数字规范
+   ========================================================================== */
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 古典百科正文排版（680px–720px 行宽，1.8+ 行高） */
+.wiki-prose {
+  max-width: var(--bio-max-width);
+  font-size: var(--bio-font-size);
+  line-height: var(--bio-line-height);
+  color: var(--text-primary);
+  letter-spacing: 0.01em;
+  word-break: break-word;
+}
+
+.wiki-prose h2 {
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', Georgia, serif;
+  font-size: var(--bio-h2-size);
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--text-primary);
+  margin-top: 2.5em;
+  margin-bottom: 0.85em;
+  padding-bottom: 0.4em;
+  border-bottom: 1px solid var(--border-color);
+  scroll-margin-top: 4.75rem;
+}
+
+.wiki-prose > h2:first-child {
+  margin-top: 0.25em;
+}
+
+.wiki-prose h3 {
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', Georgia, serif;
+  font-size: var(--bio-h3-size);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-primary);
+  margin-top: 1.8em;
+  margin-bottom: 0.6em;
+  scroll-margin-top: 4.75rem;
+}
+
+.wiki-prose p {
+  margin-top: 0;
+  margin-bottom: 1.25em;
+  text-align: justify;
+  text-justify: inter-ideograph;
+}
+
+.wiki-prose strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.wiki-prose a {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-color);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.wiki-prose a:hover {
+  color: var(--accent-color);
+  text-decoration-color: var(--accent-color);
+}
+
+/* 正文引用块：仅用左侧 2px 细竖线和缩进，绝不使用厚重底色块 */
+.wiki-prose blockquote {
+  margin: 1.5em 0;
+  padding: 0.05em 0 0.05em 1.25em;
+  background: transparent;
+  border-left: 2px solid var(--text-muted);
+  border-radius: 0;
+  color: var(--text-secondary);
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', Georgia, serif;
+  font-size: 0.96em;
+}
+
+.wiki-prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.wiki-prose ul,
+.wiki-prose ol {
+  margin: 0.95em 0 1.35em 0;
+  padding-left: 1.4em;
+}
+
+.wiki-prose ul {
+  list-style-type: disc;
+}
+
+.wiki-prose ol {
+  list-style-type: decimal;
+}
+
+.wiki-prose li {
+  margin-bottom: 0.45em;
+  padding-left: 0.2em;
+}
+
+.wiki-prose li::marker {
+  color: var(--text-muted);
+}
+
+.wiki-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  margin: 2.2em 0;
+}
+
+/* 维基百科式经典细线表格结构 */
+.wiki-infobox-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.wiki-infobox-table th,
+.wiki-infobox-table td {
+  padding: 0.55rem 0.75rem;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  line-height: 1.55;
+}
+
+.wiki-infobox-table tr:last-child th,
+.wiki-infobox-table tr:last-child td {
+  border-bottom: none;
+}
+
+.wiki-infobox-table th {
+  width: 5.25rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* 细滚动条 */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+}
+
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
