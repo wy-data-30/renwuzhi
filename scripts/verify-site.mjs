@@ -15,7 +15,16 @@ const BIO_DIR = path.join(ROOT, 'src', 'content', 'biographies');
 const DIST_DIR = path.join(ROOT, 'dist');
 const BASE_PATH = '/renwuzhi';
 
-const REQUIRED_H2 = [
+const REQUIRED_H2_V2 = [
+  '原生环境与成长底色',
+  '早期试错与破局前夜',
+  '关键转折与代表成就',
+  '思维模型与处世原则',
+  '失误、争议与性格局限',
+  '延伸阅读与公开资料',
+];
+
+const REQUIRED_H2_V1 = [
   '人物速览',
   '原生起点与早年经历',
   '关键转折与代表成就',
@@ -28,6 +37,7 @@ const REQUIRED_H2 = [
 const LEGACY_LONG_SLUGS = new Set(['steve-jobs', 'duan-yongping']);
 const MIN_CHARS = 3500;
 const MAX_CHARS = 5000;
+const V2_GROWTH_MIN_CHARS = 1600;
 
 const checkUrls = process.argv.includes('--check-urls');
 
@@ -92,8 +102,34 @@ function unquote(val) {
   return s;
 }
 
-function extractH2Headings(body) {
-  return [...body.matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => m[1].trim());
+function extractH2Sections(body) {
+  const lines = body.split(/\r?\n/);
+  const sections = [];
+  let current = null;
+  let inFence = false;
+
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) {
+      inFence = !inFence;
+    }
+    const match = !inFence ? line.match(/^##\s+(.+?)\s*$/) : null;
+    if (match) {
+      if (current) sections.push(current);
+      current = { title: match[1].trim(), lines: [] };
+    } else if (current) {
+      current.lines.push(line);
+    }
+  }
+  if (current) sections.push(current);
+
+  return sections.map((sec) => ({
+    title: sec.title,
+    content: sec.lines.join('\n'),
+  }));
+}
+
+function matchesHeadingSpec(h2s, spec) {
+  return h2s.length === spec.length && spec.every((title, idx) => h2s[idx] === title);
 }
 
 async function verifyUrl(url, retries = 2) {
@@ -171,10 +207,11 @@ async function main() {
     const oneLiner = extractScalar(parsed.frontmatter, 'oneLiner');
     const relations = extractListObjects(parsed.frontmatter, 'relations');
     const sources = extractListObjects(parsed.frontmatter, 'sources');
-    const h2s = extractH2Headings(parsed.body);
+    const sections = extractH2Sections(parsed.body);
+    const h2s = sections.map((s) => s.title);
     const charCount = countCleanChars(parsed.body);
 
-    entries.push({ slug, file, name, enName, oneLiner, relations, sources, h2s, charCount });
+    entries.push({ slug, file, name, enName, oneLiner, relations, sources, sections, h2s, charCount });
 
     if (name) nameToSlug.set(name.trim().toLowerCase(), slug);
     if (enName) {
@@ -211,14 +248,36 @@ async function main() {
 
   const allUrls = new Map();
   let totalInternalLinks = 0;
+  let v2Count = 0;
+  let v1Count = 0;
+  let invalidTemplateCount = 0;
 
   for (const e of entries) {
-    // 1. 校验 6 个固定二级标题
-    const h2Mismatch =
-      e.h2s.length !== REQUIRED_H2.length ||
-      REQUIRED_H2.some((title, idx) => e.h2s[idx] !== title);
-    if (h2Mismatch) {
-      errors.push(`[${e.slug}] 二级标题不符合固定 6 节规范：实际为 [${e.h2s.join(' | ')}]`);
+    // 1. 校验 6 个固定二级标题（同时兼容 V2 新版与 V1 旧版）
+    const isV2 = matchesHeadingSpec(e.h2s, REQUIRED_H2_V2);
+    const isV1 = !isV2 && matchesHeadingSpec(e.h2s, REQUIRED_H2_V1);
+    const templateVersion = isV2 ? 'V2' : isV1 ? 'V1' : 'INVALID';
+
+    let growthInfo = '';
+    if (isV2) {
+      v2Count += 1;
+      const ch1Chars = countCleanChars(e.sections[0].content);
+      const ch2Chars = countCleanChars(e.sections[1].content);
+      const growthChars = ch1Chars + ch2Chars;
+      const growthOk = growthChars >= V2_GROWTH_MIN_CHARS;
+      growthInfo = ` | 前两节:${growthChars}字(${growthOk ? '✓' : '✗'})`;
+      if (!growthOk) {
+        errors.push(
+          `[${e.slug}] V2 成长经历前两节合计字数不足：${growthChars} 字（${REQUIRED_H2_V2[0]} ${ch1Chars} 字 + ${REQUIRED_H2_V2[1]} ${ch2Chars} 字，要求不低于 ${V2_GROWTH_MIN_CHARS} 字）`
+        );
+      }
+    } else if (isV1) {
+      v1Count += 1;
+    } else {
+      invalidTemplateCount += 1;
+      errors.push(
+        `[${e.slug}] 二级标题不符合固定 6 节规范（需匹配 V2 新版或 V1 过渡旧版）：实际为 [${e.h2s.join(' | ')}]`
+      );
     }
 
     // 2. 校验一句话定位 <= 25 字
@@ -299,12 +358,15 @@ async function main() {
     }
 
     const linkSummary = resolvedTargets.length > 0 ? resolvedTargets.join(', ') : '无已收录关联人物';
+    const templateLabel = isV2 ? 'V2' : isV1 ? 'V1待升级' : '模板异常';
     console.log(
-      `  • ${e.name} (${e.slug}) | ${e.charCount} 字 [${lengthTag}] | 6节H2:${h2Mismatch ? '✗' : '✓'} | 内链(${resolvedTargets.length}): ${linkSummary}`
+      `  • ${e.name} (${e.slug}) | [${templateLabel}] | ${e.charCount} 字 [${lengthTag}]${growthInfo} | 6节H2:${templateVersion === 'INVALID' ? '✗' : '✓'} | 内链(${resolvedTargets.length}): ${linkSummary}`
     );
   }
 
-  console.log(`\n🔗 站内人物关联内链总数：${totalInternalLinks} 条`);
+  const invalidSuffix = invalidTemplateCount > 0 ? ` / 模板异常 ${invalidTemplateCount} 篇` : '';
+  console.log(`\n📋 模板版本统计：V2 新版 ${v2Count} 篇 / V1 待升级 ${v1Count} 篇${invalidSuffix}（共 ${entries.length} 篇）`);
+  console.log(`🔗 站内人物关联内链总数：${totalInternalLinks} 条`);
   console.log(`📑 去重外部参考来源总数：${allUrls.size} 条`);
 
   if (checkUrls) {
