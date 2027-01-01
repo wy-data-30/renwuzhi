@@ -15,7 +15,7 @@ const BIO_DIR = path.join(ROOT, 'src', 'content', 'biographies');
 const DIST_DIR = path.join(ROOT, 'dist');
 const BASE_PATH = '/renwuzhi';
 
-const REQUIRED_H2_V2 = [
+const REQUIRED_H2 = [
   '原生环境与成长底色',
   '早期试错与破局前夜',
   '关键转折与代表成就',
@@ -24,17 +24,6 @@ const REQUIRED_H2_V2 = [
   '延伸阅读与公开资料',
 ];
 
-const REQUIRED_H2_V1 = [
-  '人物速览',
-  '原生起点与早年经历',
-  '关键转折与代表成就',
-  '核心方法论与思想体系',
-  '失误、争议与局限性',
-  '延伸阅读与公开资料',
-];
-
-// 首批奠基样板篇（steve-jobs、duan-yongping）字数高于 5000 字，仅作信息提示；其余常规篇目严格校验 3500–5000 字
-const LEGACY_LONG_SLUGS = new Set(['steve-jobs', 'duan-yongping']);
 const MIN_CHARS = 3500;
 const MAX_CHARS = 5000;
 const V2_GROWTH_MIN_CHARS = 1600;
@@ -248,19 +237,16 @@ async function main() {
 
   const allUrls = new Map();
   let totalInternalLinks = 0;
-  let v2Count = 0;
-  let v1Count = 0;
+  let v2ValidCount = 0;
   let invalidTemplateCount = 0;
 
   for (const e of entries) {
-    // 1. 校验 6 个固定二级标题（同时兼容 V2 新版与 V1 旧版）
-    const isV2 = matchesHeadingSpec(e.h2s, REQUIRED_H2_V2);
-    const isV1 = !isV2 && matchesHeadingSpec(e.h2s, REQUIRED_H2_V1);
-    const templateVersion = isV2 ? 'V2' : isV1 ? 'V1' : 'INVALID';
+    // 1. 强制校验 V2 固定 6 个二级标题与前两节成长经历最低字数
+    const isV2 = matchesHeadingSpec(e.h2s, REQUIRED_H2);
 
     let growthInfo = '';
     if (isV2) {
-      v2Count += 1;
+      v2ValidCount += 1;
       const ch1Chars = countCleanChars(e.sections[0].content);
       const ch2Chars = countCleanChars(e.sections[1].content);
       const growthChars = ch1Chars + ch2Chars;
@@ -268,15 +254,13 @@ async function main() {
       growthInfo = ` | 前两节:${growthChars}字(${growthOk ? '✓' : '✗'})`;
       if (!growthOk) {
         errors.push(
-          `[${e.slug}] V2 成长经历前两节合计字数不足：${growthChars} 字（${REQUIRED_H2_V2[0]} ${ch1Chars} 字 + ${REQUIRED_H2_V2[1]} ${ch2Chars} 字，要求不低于 ${V2_GROWTH_MIN_CHARS} 字）`
+          `[${e.slug}] V2 成长经历前两节合计字数不足：${growthChars} 字（${REQUIRED_H2[0]} ${ch1Chars} 字 + ${REQUIRED_H2[1]} ${ch2Chars} 字，要求不低于 ${V2_GROWTH_MIN_CHARS} 字）`
         );
       }
-    } else if (isV1) {
-      v1Count += 1;
     } else {
       invalidTemplateCount += 1;
       errors.push(
-        `[${e.slug}] 二级标题不符合固定 6 节规范（需匹配 V2 新版或 V1 过渡旧版）：实际为 [${e.h2s.join(' | ')}]`
+        `[${e.slug}] 二级标题不符合 V2 固定 6 节规范：应为 [${REQUIRED_H2.join(' | ')}]，实际为 [${e.h2s.join(' | ')}]`
       );
     }
 
@@ -286,18 +270,13 @@ async function main() {
     }
 
     // 3. 校验正文字数区间
-    const isLegacyLong = LEGACY_LONG_SLUGS.has(e.slug);
     let lengthTag = 'OK';
     if (e.charCount < MIN_CHARS) {
       errors.push(`[${e.slug}] 正文字数不足：${e.charCount} 字（要求 ${MIN_CHARS}-${MAX_CHARS} 字）`);
       lengthTag = 'TOO_SHORT';
     } else if (e.charCount > MAX_CHARS) {
-      if (isLegacyLong) {
-        lengthTag = 'LEGACY_LONG';
-      } else {
-        errors.push(`[${e.slug}] 正文字数超限：${e.charCount} 字（要求 ${MIN_CHARS}-${MAX_CHARS} 字）`);
-        lengthTag = 'TOO_LONG';
-      }
+      errors.push(`[${e.slug}] 正文字数超限：${e.charCount} 字（要求 ${MIN_CHARS}-${MAX_CHARS} 字）`);
+      lengthTag = 'TOO_LONG';
     }
 
     // 4. 校验 dist 产物与站内双向内链
@@ -358,14 +337,14 @@ async function main() {
     }
 
     const linkSummary = resolvedTargets.length > 0 ? resolvedTargets.join(', ') : '无已收录关联人物';
-    const templateLabel = isV2 ? 'V2' : isV1 ? 'V1待升级' : '模板异常';
+    const templateLabel = isV2 ? 'V2' : '模板异常';
     console.log(
-      `  • ${e.name} (${e.slug}) | [${templateLabel}] | ${e.charCount} 字 [${lengthTag}]${growthInfo} | 6节H2:${templateVersion === 'INVALID' ? '✗' : '✓'} | 内链(${resolvedTargets.length}): ${linkSummary}`
+      `  • ${e.name} (${e.slug}) | [${templateLabel}] | ${e.charCount} 字 [${lengthTag}]${growthInfo} | 6节H2:${isV2 ? '✓' : '✗'} | 内链(${resolvedTargets.length}): ${linkSummary}`
     );
   }
 
   const invalidSuffix = invalidTemplateCount > 0 ? ` / 模板异常 ${invalidTemplateCount} 篇` : '';
-  console.log(`\n📋 模板版本统计：V2 新版 ${v2Count} 篇 / V1 待升级 ${v1Count} 篇${invalidSuffix}（共 ${entries.length} 篇）`);
+  console.log(`\n📋 模板版本统计：V2 规范通过 ${v2ValidCount} 篇${invalidSuffix}（共 ${entries.length} 篇，全站强制 V2 校验）`);
   console.log(`🔗 站内人物关联内链总数：${totalInternalLinks} 条`);
   console.log(`📑 去重外部参考来源总数：${allUrls.size} 条`);
 
