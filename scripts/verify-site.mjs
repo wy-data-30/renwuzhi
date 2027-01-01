@@ -96,24 +96,45 @@ function extractH2Headings(body) {
   return [...body.matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => m[1].trim());
 }
 
-async function verifyUrl(url) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
-  try {
-    const headers = {
-      'User-Agent': 'RenWuZhi-Verifier/1.0 (+https://wy-data-30.github.io/renwuzhi/)',
-      Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
-    };
-    let res = await fetch(url, { method: 'HEAD', redirect: 'follow', signal: controller.signal, headers });
-    if (res.status === 405 || res.status === 403 || res.status === 400) {
-      res = await fetch(url, { method: 'GET', redirect: 'follow', signal: controller.signal, headers });
+async function verifyUrl(url, retries = 2) {
+  const headers = {
+    'User-Agent': 'RenWuZhi-Verifier/1.0 (+https://wy-data-30.github.io/renwuzhi/)',
+    Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+  };
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      let res = await fetch(url, { method: 'HEAD', redirect: 'follow', signal: controller.signal, headers });
+      if (res.status === 405 || res.status === 403 || res.status === 400) {
+        res = await fetch(url, { method: 'GET', redirect: 'follow', signal: controller.signal, headers });
+      }
+      return { ok: res.status >= 200 && res.status < 400, status: res.status };
+    } catch (err) {
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+        continue;
+      }
+      return { ok: false, status: err.name === 'AbortError' ? 'TIMEOUT' : err.message };
+    } finally {
+      clearTimeout(timeout);
     }
-    return { ok: res.status >= 200 && res.status < 400, status: res.status };
-  } catch (err) {
-    return { ok: false, status: err.name === 'AbortError' ? 'TIMEOUT' : err.message };
-  } finally {
-    clearTimeout(timeout);
   }
+}
+
+async function runWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  async function next() {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      results[idx] = await worker(items[idx], idx);
+    }
+  }
+  const workers = Array.from({ length: Math.min(limit, items.length) }, () => next());
+  await Promise.all(workers);
+  return results;
 }
 
 async function main() {
@@ -289,12 +310,10 @@ async function main() {
   if (checkUrls) {
     console.log('\n🌐 正在联网核验参考来源 URL 可访问性...');
     const entriesList = [...allUrls.entries()];
-    const results = await Promise.all(
-      entriesList.map(async ([url, slugs]) => {
-        const r = await verifyUrl(url);
-        return { url, slugs, ...r };
-      })
-    );
+    const results = await runWithConcurrency(entriesList, 6, async ([url, slugs]) => {
+      const r = await verifyUrl(url);
+      return { url, slugs, ...r };
+    });
     for (const r of results) {
       if (r.ok) {
         console.log(`  ✓ [${r.status}] ${r.url}`);
